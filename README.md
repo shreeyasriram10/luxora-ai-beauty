@@ -1,221 +1,101 @@
-## 📖 Overview
+# Luxora AI Beauty
 
-Luxora AI Beauty is a modern AI-powered beauty platform designed to help users understand their skin better and receive personalized skincare guidance.
+Landing page and product concept for a personalised skin- and hair-care platform, with a rule-based routine builder, image-upload preview and a 3D hero. Built with React, Tailwind and React Three Fiber.
 
-Using artificial intelligence and an intuitive interface, the application analyzes beauty-related inputs and provides tailored skincare recommendations, beauty insights, and personalized routines.
+![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-r179-000000?style=flat-square&logo=threedotjs&logoColor=white)
 
-The platform focuses on delivering a premium user experience with responsive design, elegant UI, and fast performance.
+**Live demo:** https://luxora-ai-beauty.vercel.app/
 
----
+## Overview
 
-## ✨ Features
+Skincare advice online is mostly generic, while one-to-one consultations cost a lot. Luxora is a concept for a premium beauty brand that would scan a face or hair photo, read signals like hydration, barrier health and scalp balance, and turn them into a routine and a product shelf.
 
-- 🤖 AI Beauty Analysis
-- 💆 Personalized Skincare Recommendations
-- 🧴 Skin Concern Detection
-- 📊 Beauty Insights Dashboard
-- 📱 Fully Responsive Design
-- 🌙 Modern Premium UI
-- ⚡ Lightning Fast Performance
-- 🔒 Secure User Experience
-- 🎨 Elegant Animations
-- 📈 Personalized Beauty Reports
+This repository is the **front-end concept**: a single, highly styled marketing and product page. There is no image-analysis model or backend. Upload cards show a local preview of the chosen photo; the "skin" and "hair" readouts, testimonials and pricing are static content in `src/data/siteContent.js`.
 
----
+## Features
 
-## 🖥️ Tech Stack
+| Section | What it does | Status |
+| --- | --- | --- |
+| 3D hero | Animated scene of serum bottles, cream jars, leaves and droplets built from Three.js primitives with physical materials | Working |
+| Skin and hair analysis panels | Display glow, barrier, strand and scalp signals | Static sample values |
+| Face / hair image upload | File picker with an in-browser preview (`URL.createObjectURL`). The image never leaves the browser | Working (no analysis) |
+| Routine generator | Choose skin type, hair goal and climate to get a morning/evening routine, a weekly tip and a hair step | Working, rule-based (lookup tables in `RoutineGenerator.jsx`) |
+| Product recommendations, ingredient explorer | Cards for products and active ingredients | Static content |
+| Before/after slider | Range input that reveals the "after" panel | Working (illustrative text, no images) |
+| Testimonials, pricing (INR tiers), FAQ accordion | Marketing sections | Static content; FAQ toggles work |
+| Contact form | Name, email and message fields | UI only, not submitted anywhere |
+| Scroll reveals, hover motion | GSAP (`useGsapReveal` hook) and Framer Motion | Working |
 
-### Frontend
+## Architecture
 
-- React 19
-- TypeScript
-- Vite
-- Tailwind CSS
-- React Router
-- Framer Motion
-
-### AI & Intelligence
-
-- AI-powered beauty recommendation engine
-- Personalized skincare analysis
-- Smart beauty insights
-
-### Deployment
-
-- Vercel
-
----
-
-## 📂 Project Structure
-
-```
-Luxora-AI-Beauty/
-│
-├── public/
-├── src/
-│   ├── components/
-│   ├── pages/
-│   ├── assets/
-│   ├── hooks/
-│   ├── utils/
-│   ├── services/
-│   ├── styles/
-│   └── App.tsx
-│
-├── package.json
-├── vite.config.ts
-└── README.md
+```mermaid
+flowchart LR
+    M[main.jsx] --> A[App] --> H[HomePage]
+    H --> HS[Hero + HeroScene 3D]
+    H --> SA[SkinAnalysis / HairAnalysis]
+    H --> UP[FileUploadCard x2]
+    H --> RG[RoutineGenerator]
+    H --> PC[ProductCards / Ingredients / Pricing / FAQ / Contact]
+    D[(siteContent.js)] --> SA
+    D --> PC
 ```
 
----
+Everything renders on one page. No router, global state or network calls.
 
-## 🚀 Installation
+## Tech stack
 
-Clone the repository
+- **UI:** React 18 (JSX), Tailwind CSS 3, lucide-react icons, clsx
+- **Motion and 3D:** Framer Motion, GSAP, Three.js with @react-three/fiber and @react-three/drei
+- **Build:** Vite 7, PostCSS + Autoprefixer
+- **Hosting:** Vercel (builds from source with the Vite preset)
+
+## Running locally
+
+Vite 7 needs **Node.js 20.19+ or 22.12+**.
 
 ```bash
-git clone https://github.com/yourusername/luxora-ai-beauty.git
-```
-
-Navigate to the project
-
-```bash
+git clone https://github.com/shreeyasriram10/luxora-ai-beauty.git
 cd luxora-ai-beauty
-```
-
-Install dependencies
-
-```bash
 npm install
+npm run dev      # http://localhost:5173
+npm run build    # production build → dist/
+npm run preview  # serve dist/ locally
 ```
 
-Start development server
+No environment variables are required.
 
-```bash
-npm run dev
-```
-
-Build production version
-
-```bash
-npm run build
-```
-
-Preview production build
-
-```bash
-npm run preview
-```
-
----
-
-## 🎯 Use Cases
-
-- Personalized skincare guidance
-- AI-assisted beauty recommendations
-- Daily skincare routines
-- Skin concern analysis
-- Beauty product suggestions
-- Premium beauty experience
-
----
-
-## 💡 Future Enhancements
-
-- AI Face Scanner
-- Virtual Makeup Try-On
-- Skin Progress Tracking
-- Product Recommendation Engine
-- Dermatologist Consultation
-- AI Chat Assistant
-- Beauty Community
-- Multi-language Support
-- Dark Mode
-- Mobile Application
-
----
-
-## 📷 Screenshots
-
-> Add screenshots of your homepage, AI analysis page, recommendations, and dashboard here.
+## Project structure
 
 ```
-screenshots/
-├── home.png
-├── analysis.png
-├── recommendation.png
-└── dashboard.png
+src/
+├── App.jsx
+├── main.jsx
+├── index.css
+├── pages/HomePage.jsx         # page layout + upload, before/after, testimonials, pricing, FAQ, contact
+├── components/
+│   ├── Hero.jsx, HeroScene.jsx
+│   ├── SkinAnalysis.jsx, HairAnalysis.jsx
+│   ├── RoutineGenerator.jsx
+│   ├── ProductCards.jsx
+│   ├── Navbar.jsx, Footer.jsx, SectionHeader.jsx
+├── data/siteContent.js        # copy, products, ingredients, pricing, FAQ
+└── hooks/useGsapReveal.js
 ```
 
----
+## Future work
 
-## 🌐 Deployment
+- Connect the upload cards to a real analysis service (for example, a face-landmark or skin-attribute model behind an API) and feed results into the analysis panels
+- Wire the contact form to an email or form backend, with validation
+- Lazy-load the 3D hero; the main bundle is about 1.35 MB minified
+- Replace placeholder testimonials and before/after copy with real, consented content
 
-The application is deployed on **Vercel**.
+## Author
 
-**Live Website**
+Built by [Shreeya S](https://github.com/shreeyasriram10).
 
-https://luxora-ai-beauty.vercel.app/
+## License
 
----
-
-## 🤝 Contributing
-
-Contributions are welcome!
-
-1. Fork the repository
-2. Create your feature branch
-
-```bash
-git checkout -b feature/NewFeature
-```
-
-3. Commit your changes
-
-```bash
-git commit -m "Add New Feature"
-```
-
-4. Push to GitHub
-
-```bash
-git push origin feature/NewFeature
-```
-
-5. Open a Pull Request
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License.
-
----
-
-## 👩‍💻 Developer
-
-**Shreeya S**
-
-B.Tech Computer Science Engineering
-
-SRM Institute of Science and Technology
-
-GitHub: https://github.com/shreeyasriram10
-
-LinkedIn: https://linkedin.com/in/shreeya010
-
----
-
-## ⭐ Support
-
-If you found this project useful,
-
-⭐ Star the repository
-
-🍴 Fork the project
-
-📢 Share it with others
-
----
-
-### "Empowering Beauty Through Artificial Intelligence." ✨
+License: not yet specified.
