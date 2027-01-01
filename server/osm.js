@@ -33,7 +33,7 @@ async function overpass(query, region = 'api-as') {
   for (const address of OVERPASS) {
     const url = address.replace('{region}', region);
     try {
-      const res = await call(url, { method: 'POST', headers: { ...AGENT, 'content-type': 'application/x-www-form-urlencoded' }, body: `data=${encodeURIComponent(query)}` }, 24_000);
+      const res = await call(url, { method: 'POST', headers: { ...AGENT, 'content-type': 'application/x-www-form-urlencoded' }, body: `data=${encodeURIComponent(query)}` }, 17_000);
       if (res.ok) {
         const data = await res.json();
         // Overpass reports its own timeouts inside a 200 response.
@@ -78,25 +78,55 @@ const km = (a, b, c, d) => {
   return 12742 * Math.asin(Math.sqrt(Math.sin(((c - a) * r) / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(((d - b) * r) / 2) ** 2));
 };
 
+// One light request per area. Exact tag values use the server's index; asking it to
+// match names instead makes it read everything nearby, which times out in a city.
+const BASE = {
+  beauty: ['["shop"~"^(beauty|hairdresser|cosmetics|massage|perfumery|hairdresser_supply)$"]["name"]', '["leisure"="spa"]["name"]', '["amenity"="spa"]["name"]', '["beauty"]["name"]'],
+  care: ['["healthcare"]["name"]', '["amenity"~"^(clinic|doctors|hospital)$"]["name"]'],
+};
+
+async function nearby(kind, lat, lng, radius) {
+  const dLat = radius / 111.2, dLng = dLat / Math.max(0.1, Math.cos((lat * Math.PI) / 180));
+  const box = [lat - dLat, lng - dLng, lat + dLat, lng + dLng].map((n) => n.toFixed(4)).join(',');
+  const query = `[out:json][timeout:15][bbox:${box}];(${BASE[kind].map((f) => `nwr${f};`).join('')});out center tags 6000;`;
+  return remember(query, 6 * 3600_000, () => overpass(query, regionOf(lat, lng)));
+}
+
+// Category filters are written in Overpass form; this reads the same form here.
+const readers = new Map();
+function reader(filter) {
+  if (!readers.has(filter)) {
+    const tests = [...filter.matchAll(/\["([\w:]+)"(?:(=|~)"((?:[^"\\]|\\.)*)"(,i)?)?\]/g)].map(([, key, op, value, i]) => {
+      if (!op) return (t) => t[key] != null;
+      if (op === '=') return (t) => (t[key] ?? '').split(';').includes(value);
+      const re = new RegExp(value.replace(/\\\\/g, '\\'), i ? 'i' : '');
+      return (t) => re.test(t[key] ?? '') || (key === 'name' && re.test(t['name:en'] ?? ''));
+    });
+    readers.set(filter, (t) => tests.length > 0 && tests.every((test) => test(t)));
+  }
+  return readers.get(filter);
+}
+
 export async function searchOsm({ lat, lng, radius, category, group, q }) {
   const pool = category ? [categoryById[category]] : CATEGORIES.filter((c) => !group || c.group === group);
-  let filters = [...new Set(pool.flatMap((c) => c.osm))];
+  let match = [...new Set(pool.flatMap((c) => c.osm))].map(reader);
+  let kinds = pool.every((c) => c.group === 'shops' || /^(parlour|salon|hair-salon|nail-studio|bridal|spa)$/.test(c.id)) ? ['beauty'] : ['beauty', 'care'];
   if (q) {
-    // Only letters, numbers and spaces reach the query language.
-    const safe = q.replace(/[^\p{L}\p{M}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
-    if (!safe) throw new ApiError(400, 'bad_request', 'Use letters or numbers in your search.');
-    const word = safe.replace(/s$/i, '').replace(/ /g, '.*');
-    filters = ['["shop"~"^(beauty|hairdresser|cosmetics|massage|perfumery)$"]', '["amenity"~"^(clinic|doctors|hospital|spa)$"]', '["healthcare"]', '["leisure"="spa"]'].map((f) => `${f}["name"~"${word}",i]`);
-    const meaning = CATEGORIES.filter((c) => `${c.label} ${c.google}`.toLowerCase().includes(safe.toLowerCase().replace(/s$/, '')));
-    filters.push(...new Set(meaning.slice(0, 3).flatMap((c) => c.osm)));
+    const words = q.toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]/gu, ' ').split(' ').filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
+    if (!words.length) throw new ApiError(400, 'bad_request', 'Use letters or numbers in your search.');
+    const meaning = CATEGORIES.filter((c) => words.every((w) => `${c.label} ${c.google}`.toLowerCase().includes(w)));
+    match = meaning.slice(0, 3).flatMap((c) => c.osm).map(reader);
+    match.push((t) => words.every((w) => `${t.name} ${t['name:en'] ?? ''}`.toLowerCase().includes(w)));
+    kinds = ['beauty', 'care'];
   }
-  const near = `(around:${Math.round(radius * 1000)},${lat},${lng})`;
-  const query = `[out:json][timeout:22];(${filters.map((f) => `nwr${f}${f.includes('"name"') ? '' : '["name"]'}${near};`).join('')});out center tags 1500;`;
-  const elements = await remember(query, 6 * 3600_000, () => overpass(query, regionOf(lat, lng)));
+  // The free servers ask for few requests at once, so these run one after the other.
+  const elements = [];
+  for (const kind of kinds) elements.push(...await nearby(kind, lat, lng, radius));
   const seen = new Set();
-  const places = elements.map(place)
+  const places = elements.filter((el) => el.tags && match.some((m) => m(el.tags))).map(place)
     .filter((p) => p.name && Number.isFinite(p.lat) && !seen.has(p.id) && seen.add(p.id))
-    .sort((a, b) => km(lat, lng, a.lat, a.lng) - km(lat, lng, b.lat, b.lng));
+    .map((p) => [km(lat, lng, p.lat, p.lng), p]).filter(([d]) => d <= radius + 0.2)
+    .sort((a, b) => a[0] - b[0]).map(([, p]) => p);
   return { places: places.slice(0, 120), next: null, total: places.length, searchedFor: q || categoryById[category]?.label || '' };
 }
 
