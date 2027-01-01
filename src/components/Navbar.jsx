@@ -1,72 +1,86 @@
-import { useState } from 'react';
-import { Menu, X, Sparkles } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion';
+import { Menu, ScanFace, UserRound, X } from 'lucide-react';
 import { navLinks } from '../data/siteContent';
+import { ease } from '../lib/motion';
+import Button from './ui/Button';
+import Logo from './Logo';
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const { pathname } = useLocation();
+  const { scrollY } = useScroll();
+  const toggle = useRef(null);
+
+  useMotionValueEvent(scrollY, 'change', (y) => {
+    const before = scrollY.getPrevious() ?? 0;
+    if (Math.abs(y - before) > 4) setHidden(y > 320 && y > before);
+  });
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const key = (e) => { if (e.key === 'Escape') { setOpen(false); toggle.current?.focus(); } };
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', key);
+    return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', key); };
+  }, [open]);
 
   return (
-    <motion.header
-      initial={{ y: -24, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.7, ease: 'easeOut' }}
-      className="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 lg:px-8"
-    >
-      <div className="glass-panel-strong mx-auto flex max-w-7xl items-center justify-between rounded-full px-5 py-3">
-        <a href="#hero" className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#c8a96a] via-[#f6dce2] to-white text-white shadow-glow">
-            <Sparkles className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="font-display text-lg leading-none text-[#1f1a17]">Luxora AI</p>
-            <p className="text-xs uppercase tracking-[0.28em] text-[#8c7862]">Skin & Hair Care</p>
-          </div>
-        </a>
+    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-6 sm:pt-5">
+      <motion.div
+        animate={{ y: hidden && !open ? '-140%' : '0%' }}
+        transition={{ duration: 0.5, ease }}
+        onFocusCapture={() => setHidden(false)}
+        className="glass-bar mx-auto flex max-w-page items-center justify-between gap-4 py-2 pl-5 pr-2"
+      >
+        <Link to="/" aria-label="Luxora home" className="flex min-h-[2.75rem] items-center"><Logo /></Link>
 
-        <nav className="hidden items-center gap-7 lg:flex">
+        <nav aria-label="Main" className="hidden items-center lg:flex">
           {navLinks.map((link) => (
-            <a key={link.href} href={link.href} className="text-sm font-medium text-[#5f5146] transition hover:text-[#1f1a17]">
-              {link.label}
-            </a>
+            <NavLink key={link.to} to={link.to} className="relative px-5 py-2.5 font-medium">
+              {({ isActive }) => (
+                <>
+                  {isActive ? <motion.span layoutId="nav" className="glass-key absolute inset-0" transition={{ type: 'spring', stiffness: 380, damping: 34 }} /> : null}
+                  <span className="relative z-[3]">{link.label}</span>
+                </>
+              )}
+            </NavLink>
           ))}
         </nav>
 
-        <div className="hidden lg:block">
-          <a
-            href="#contact"
-            className="rounded-full bg-[#1f1a17] px-5 py-2.5 text-sm font-medium text-white transition hover:scale-[1.02] hover:bg-[#2d241f]"
+        <div className="flex items-center gap-2">
+          <Link to="/profile" aria-label="Profile and settings" className="hidden h-11 w-11 place-items-center rounded-full transition-colors hover:bg-white/60 sm:grid">
+            <UserRound className="h-5 w-5" strokeWidth={1.6} aria-hidden />
+          </Link>
+          <Button to="/analysis" size="sm" icon={ScanFace} className="hidden sm:inline-flex">Analyse a photo</Button>
+          <button ref={toggle} type="button" aria-expanded={open} aria-controls="menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((v) => !v)} className="glass-key grid h-11 w-11 place-items-center lg:hidden">
+            {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
+          </button>
+        </div>
+      </motion.div>
+
+      <AnimatePresence>
+        {open ? (
+          <motion.nav
+            id="menu"
+            aria-label="Main"
+            initial={{ opacity: 0, filter: 'blur(14px)', scale: 0.98 }}
+            animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
+            exit={{ opacity: 0, filter: 'blur(10px)', scale: 0.98 }}
+            transition={{ duration: 0.35, ease }}
+            className="glass-thick mx-auto mt-3 flex max-h-[calc(100dvh-6.5rem)] max-w-page flex-col overflow-y-auto !bg-[rgba(253,246,236,0.9)] p-7 lg:hidden"
           >
-            Book AI Scan
-          </a>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#ceb99c] bg-white/70 text-[#1f1a17] lg:hidden"
-          aria-label="Toggle navigation"
-        >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
-      </div>
-
-      {open ? (
-        <div className="mx-auto mt-3 max-w-7xl rounded-[28px] border border-white/60 bg-white/90 p-5 shadow-2xl backdrop-blur-xl lg:hidden">
-          <div className="flex flex-col gap-3">
-            {navLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={() => setOpen(false)}
-                className="rounded-2xl px-4 py-3 text-sm font-medium text-[#3a2d24] transition hover:bg-[#f8f1ea]"
-              >
+            {[...navLinks, { label: 'Profile', to: '/profile' }].map((link) => (
+              <NavLink key={link.to} to={link.to} onClick={() => setOpen(false)} className={({ isActive }) => `border-b border-champagne/40 py-3 font-display text-[2.6rem] font-light leading-tight ${isActive ? 'text-gold' : ''}`}>
                 {link.label}
-              </a>
+              </NavLink>
             ))}
-          </div>
-        </div>
-      ) : null}
-    </motion.header>
+            <Button to="/analysis" icon={ScanFace} className="mt-7 w-full">Analyse a photo</Button>
+          </motion.nav>
+        ) : null}
+      </AnimatePresence>
+    </header>
   );
 }

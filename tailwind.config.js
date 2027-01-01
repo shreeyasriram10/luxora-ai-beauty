@@ -1,36 +1,29 @@
 export default {
-  content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
+  content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
-        cream: '#f8f1ea',
-        blush: '#f6dce2',
-        beige: '#ead9c6',
-        lavender: '#d9d1ff',
-        gold: '#c8a96a',
+        ivory: '#FAF4EA',
+        pearl: '#FFFDF9',
+        nude: '#E9D6C1',
+        blush: '#DDB5A7',
+        rose: '#9C4A48',
+        champagne: '#C9A66B',
+        gold: '#7F5E28',
+        espresso: { DEFAULT: '#2A1A12', soft: '#64503F' },
       },
-      boxShadow: {
-        glow: '0 25px 80px rgba(200, 169, 106, 0.18)',
+      fontFamily: {
+        display: ['"Luxora Display"', 'Didot', '"Bodoni MT"', 'serif'],
+        sans: ['"Hanken Grotesk Variable"', '"Helvetica Neue"', 'Arial', 'sans-serif'],
       },
-      keyframes: {
-        drift: {
-          '0%, 100%': { transform: 'translate3d(0, 0, 0)' },
-          '50%': { transform: 'translate3d(0, -18px, 0)' },
-        },
-        glow: {
-          '0%, 100%': { opacity: 0.55, transform: 'scale(1)' },
-          '50%': { opacity: 1, transform: 'scale(1.08)' },
-        },
-        shimmer: {
-          '0%': { backgroundPosition: '0% 50%' },
-          '100%': { backgroundPosition: '100% 50%' },
-        },
+      fontSize: {
+        mega: ['clamp(5.25rem, 17vw, 17rem)', { lineHeight: '0.82' }],
+        title: ['clamp(2.9rem, 6.2vw, 6rem)', { lineHeight: '0.96' }],
+        heading: ['clamp(2rem, 3.4vw, 3.1rem)', { lineHeight: '1.02' }],
+        sub: ['clamp(1.5rem, 2vw, 1.9rem)', { lineHeight: '1.1' }],
       },
-      animation: {
-        drift: 'drift 8s ease-in-out infinite',
-        glow: 'glow 4s ease-in-out infinite',
-        shimmer: 'shimmer 10s linear infinite',
-      },
+      maxWidth: { page: '84rem' },
+      transitionTimingFunction: { focus: 'cubic-bezier(.2,.7,.2,1)' },
     },
   },
   plugins: [],

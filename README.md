@@ -1,56 +1,61 @@
 # Luxora AI Beauty
 
-Landing page and product concept for a personalised skin- and hair-care platform, with a rule-based routine builder, image-upload preview and a 3D hero. Built with React, Tailwind and React Three Fiber.
+Skin and hair readings from one photo, made entirely in the browser, and a routine that explains every step it suggests.
 
 ![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-r179-000000?style=flat-square&logo=threedotjs&logoColor=white)
+![MediaPipe](https://img.shields.io/badge/MediaPipe-on--device-0097A7?style=flat-square)
 
 **Live demo:** https://luxora-ai-beauty.vercel.app/
 
-## Overview
+## What it does
 
-Skincare advice online is mostly generic, while one-to-one consultations cost a lot. Luxora is a concept for a premium beauty brand that would scan a face or hair photo, read signals like hydration, barrier health and scalp balance, and turn them into a routine and a product shelf.
+| Page | What happens there |
+| --- | --- |
+| `/` | A WebGL glass lens over a portrait, and a sample reading computed live with the same code your own photo goes through |
+| `/analysis` | Upload, paste, drop or take a photo of your face or hair. The photo is checked first and refused, with a reason, if it cannot be read |
+| `/reading/:id` | Each measurement with its map, its value per area, what it means, how far to trust it, and what it changes in the routine |
+| `/routine` | Rule-based morning, evening, weekly and hair steps, adjusted by your latest readings |
+| `/formulas` | Concept products and an ingredient explorer |
+| `/journal` | Trends, today's checklist, past readings, a side-by-side comparison of two of your photos, saved items |
+| `/profile` | Preferences, reduced motion, export and delete |
+| `/contact` | Opens a pre-filled GitHub issue, or your mail app if `VITE_CONTACT_EMAIL` is set |
 
-This repository is the **front-end concept**: a single, highly styled marketing and product page. There is no image-analysis model or backend. Upload cards show a local preview of the chosen photo; the "skin" and "hair" readouts, testimonials and pricing are static content in `src/data/siteContent.js`.
-
-## Features
-
-| Section | What it does | Status |
-| --- | --- | --- |
-| 3D hero | Animated scene of serum bottles, cream jars, leaves and droplets built from Three.js primitives with physical materials | Working |
-| Skin and hair analysis panels | Display glow, barrier, strand and scalp signals | Static sample values |
-| Face / hair image upload | File picker with an in-browser preview (`URL.createObjectURL`). The image never leaves the browser | Working (no analysis) |
-| Routine generator | Choose skin type, hair goal and climate to get a morning/evening routine, a weekly tip and a hair step | Working, rule-based (lookup tables in `RoutineGenerator.jsx`) |
-| Product recommendations, ingredient explorer | Cards for products and active ingredients | Static content |
-| Before/after slider | Range input that reveals the "after" panel | Working (illustrative text, no images) |
-| Testimonials, pricing (INR tiers), FAQ accordion | Marketing sections | Static content; FAQ toggles work |
-| Contact form | Name, email and message fields | UI only, not submitted anywhere |
-| Scroll reveals, hover motion | GSAP (`useGsapReveal` hook) and Framer Motion | Working |
-
-## Architecture
+## How the analysis works
 
 ```mermaid
 flowchart LR
-    M[main.jsx] --> A[App] --> H[HomePage]
-    H --> HS[Hero + HeroScene 3D]
-    H --> SA[SkinAnalysis / HairAnalysis]
-    H --> UP[FileUploadCard x2]
-    H --> RG[RoutineGenerator]
-    H --> PC[ProductCards / Ingredients / Pricing / FAQ / Contact]
-    D[(siteContent.js)] --> SA
-    D --> PC
+    P[Photo] --> C{Face or hair?}
+    C -->|face| F[MediaPipe Face Landmarker<br/>478 points] --> R[7 skin patches]
+    C -->|hair| H[MediaPipe Hair Segmenter<br/>mask] --> HM[Hair pixels]
+    R --> Q{Good enough?<br/>size, light, pose, focus}
+    HM --> Q
+    Q -->|no| X[Say why, save nothing]
+    Q -->|yes| M[Measure in CIELAB] --> J[(Journal in localStorage)] --> RT[Routine rules]
 ```
 
-Everything renders on one page. No router, global state or network calls.
+The models only *locate* skin and hair. The measurements are plain image maths in `src/lib/analysis`, so each one can be explained:
 
-## Tech stack
+| Measurement | Method |
+| --- | --- |
+| Redness | a* of cheeks and nose minus a* of forehead and chin |
+| Shine | Share of skin that is brighter and less saturated than the face's median |
+| Tone variation | Spread of L\*a\*b\* within each patch after removing a fitted lighting plane |
+| Visible texture | Band-passed lightness at pore scale, relative to skin brightness |
+| Under-eye contrast | Cheek L* minus under-eye L* |
+| Gloss | 96th percentile minus median L* inside the hair mask |
+| Strand alignment | Structure-tensor coherence, weighted by edge energy |
+| Root-to-end shift | Difference in median L* between the top and bottom third of the hair |
 
-- **UI:** React 18 (JSX), Tailwind CSS 3, lucide-react icons, clsx
-- **Motion and 3D:** Framer Motion, GSAP, Three.js with @react-three/fiber and @react-three/drei
-- **Build:** Vite 7, PostCSS + Autoprefixer
-- **Hosting:** Vercel (builds from source with the Vite preset)
+**Limits.** Low, medium and high are Luxora's own bands. They have not been clinically validated. Lighting can move the numbers more than skin does, and only a small number of photos have been used to tune them. This is not a medical tool.
+
+### Privacy
+
+Photos are processed on the device and never uploaded. The runtime and models are served from this site.
+
+`@mediapipe/tasks-vision` is **pinned to 0.10.35**: versions from 1.x send usage metrics to Google. A `connect-src` policy in `vercel.json` blocks that as a second safeguard. Check both before upgrading.
 
 ## Running locally
 
@@ -61,41 +66,36 @@ git clone https://github.com/shreeyasriram10/luxora-ai-beauty.git
 cd luxora-ai-beauty
 npm install
 npm run dev      # http://localhost:5173
-npm run build    # production build → dist/
-npm run preview  # serve dist/ locally
+npm run build    # production build in dist/
+npm run preview  # serve dist/ with the production security headers
 ```
 
-No environment variables are required.
+`dev` and `build` first copy the MediaPipe runtime from `node_modules` to `public/vision`.
 
 ## Project structure
 
 ```
 src/
-├── App.jsx
-├── main.jsx
-├── index.css
-├── pages/HomePage.jsx         # page layout + upload, before/after, testimonials, pricing, FAQ, contact
-├── components/
-│   ├── Hero.jsx, HeroScene.jsx
-│   ├── SkinAnalysis.jsx, HairAnalysis.jsx
-│   ├── RoutineGenerator.jsx
-│   ├── ProductCards.jsx
-│   ├── Navbar.jsx, Footer.jsx, SectionHeader.jsx
-├── data/siteContent.js        # copy, products, ingredients, pricing, FAQ
-└── hooks/useGsapReveal.js
+├── lib/analysis/     # pixel maths, skin and hair measurements, model loading
+├── lib/              # store, routine rules, insights, motion, images, photos
+├── components/       # ui/ (glass controls), home/, reading/, navigation
+├── pages/            # one file per route, lazy-loaded
+├── data/             # product, plan, FAQ content; landmarks for the sample portrait
+└── index.css         # design tokens and the glass system
+scripts/product-renders/  # Three.js studio scene behind the product images
+public/models/            # Google's face and hair models (Apache 2.0)
 ```
 
-## Future work
+## Credits
 
-- Connect the upload cards to a real analysis service (for example, a face-landmark or skin-attribute model behind an API) and feed results into the analysis panels
-- Wire the contact form to an email or form backend, with validation
-- Lazy-load the 3D hero; the main bundle is about 1.35 MB minified
-- Replace placeholder testimonials and before/after copy with real, consented content
+- Photography from Unsplash: [Himanshu Dewangan](https://unsplash.com/@himanshudewangan), [Thalia Ruiz](https://unsplash.com/@thalia_s_ruiz), [Kelsey Curtis](https://unsplash.com/@kelseycurtis)
+- Typefaces: Imbue and Hanken Grotesk, SIL Open Font License
+- Models: MediaPipe Face Landmarker and Hair Segmenter, Google
 
 ## Author
 
-Built by [Shreeya S](https://github.com/shreeyasriram10).
+Built by [Shreeya S](https://github.com/shreeyasriram10), with help.
 
 ## License
 
-License: [MIT](LICENSE).
+Code: [MIT](LICENSE). Photos, fonts and models keep their own licenses.
