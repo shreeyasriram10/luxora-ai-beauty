@@ -72,6 +72,7 @@ export default function Hero() {
         sizes="(min-width: 1024px) max(150svh, 100vw), 90svh"
         alt="Close portrait of a woman with dark hair tied back, daylight falling across one cheek"
         fetchpriority="high"
+        crossOrigin="anonymous"
         className="absolute inset-x-0 top-0 -z-20 h-[60%] w-full object-cover lg:h-full"
         style={{ objectPosition: `${photos.hero.focus[0] * 100}% ${photos.hero.focus[1] * 100}%` }}
         initial={calm ? false : { scale: 1.07, filter: 'blur(16px)' }}

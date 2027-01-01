@@ -207,6 +207,28 @@ function Dust({ calm }) {
   return <points ref={ref} geometry={geometry}><pointsMaterial size={0.022} color="#fff3d6" transparent opacity={0.75} depthWrite={false} toneMapped={false} /></points>;
 }
 
+/** Watches real frame times. Too slow: lower the resolution, then hold still. */
+function Governor({ onStill }) {
+  const setDpr = useThree((s) => s.setDpr);
+  const gl = useThree((s) => s.gl);
+  const seen = useRef({ frames: 0, time: 0, step: 0 });
+  useFrame((_, dt) => {
+    const s = seen.current;
+    if (dt > 0.6) return; // a hidden tab waking up, not a slow device
+    s.frames += 1;
+    s.time += dt;
+    if (s.frames < 45 && s.time < 3) return;
+    const slow = s.time / s.frames > 0.034;
+    s.frames = 0;
+    s.time = 0;
+    if (!slow) return;
+    s.step += 1;
+    if (s.step === 1) { setDpr(1); gl.transmissionResolutionScale = 0.6; }
+    if (s.step === 3) onStill();
+  });
+  return null;
+}
+
 function Scene({ photo, headline, pointer, calm, onReady }) {
   const env = useStudio();
   return (
@@ -220,7 +242,9 @@ function Scene({ photo, headline, pointer, calm, onReady }) {
   );
 }
 
-export default function LensScene({ photo, headline, pointer, active, calm, onReady }) {
+export default function LensScene({ photo, headline, pointer, active, calm: wantsCalm, onReady }) {
+  const [still, setStill] = useState(false);
+  const calm = wantsCalm || still;
   return (
     <Canvas
       flat
@@ -231,6 +255,7 @@ export default function LensScene({ photo, headline, pointer, active, calm, onRe
       resize={{ scroll: false }}
       style={{ pointerEvents: 'none' }}
     >
+      {calm ? null : <Governor onStill={() => setStill(true)} />}
       <Scene photo={photo} headline={headline} pointer={pointer} calm={calm} onReady={onReady} />
     </Canvas>
   );
