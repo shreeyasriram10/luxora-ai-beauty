@@ -5,7 +5,16 @@ import { ApiError, call } from './http.js';
 
 // Servers whose published rules allow use by apps. overpass-api.de is left out on
 // purpose: it is reserved for the OpenStreetMap community.
-const OVERPASS = (process.env.OVERPASS_URLS || 'https://overpass.private.coffee/api/interpreter,https://ovp.dresel.systems/api/interpreter').split(',');
+const OVERPASS = (process.env.OVERPASS_URLS || 'https://overpass.private.coffee/api/interpreter,https://ovp.dresel.systems/{region}/interpreter').split(',');
+
+// The second server keeps each continent at its own address. Rough boxes are enough:
+// a wrong guess only means the fallback finds nothing.
+function regionOf(lat, lng) {
+  if (lat < 0 && lng > 110) return 'api-oc';
+  if (lng > 45 || (lng > 34 && lat < 42 && lat > 12)) return 'api-as';
+  if (lng < -30) return lat < 7 ? 'api-sa' : lat < 15 ? 'api-ca' : 'api-na';
+  return lat < 36 ? 'api-af' : 'api';
+}
 const NOMINATIM = process.env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org/search';
 const AGENT = { 'user-agent': 'LuxoraBeauty/3.0 (+https://github.com/shreeyasriram10/luxora-ai-beauty)' };
 
@@ -19,9 +28,10 @@ const remember = async (k, ms, make) => {
   return value;
 };
 
-async function overpass(query) {
+async function overpass(query, region = 'api-as') {
   let last;
-  for (const url of OVERPASS) {
+  for (const address of OVERPASS) {
+    const url = address.replace('{region}', region);
     try {
       const res = await call(url, { method: 'POST', headers: { ...AGENT, 'content-type': 'application/x-www-form-urlencoded' }, body: `data=${encodeURIComponent(query)}` }, 24_000);
       if (res.ok) {
@@ -82,7 +92,7 @@ export async function searchOsm({ lat, lng, radius, category, group, q }) {
   }
   const near = `(around:${Math.round(radius * 1000)},${lat},${lng})`;
   const query = `[out:json][timeout:22];(${filters.map((f) => `nwr${f}${f.includes('"name"') ? '' : '["name"]'}${near};`).join('')});out center tags 1500;`;
-  const elements = await remember(query, 6 * 3600_000, () => overpass(query));
+  const elements = await remember(query, 6 * 3600_000, () => overpass(query, regionOf(lat, lng)));
   const seen = new Set();
   const places = elements.map(place)
     .filter((p) => p.name && Number.isFinite(p.lat) && !seen.has(p.id) && seen.add(p.id))
