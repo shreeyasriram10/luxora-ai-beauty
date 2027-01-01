@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -27,9 +27,69 @@ function useStudio() {
   return env.texture;
 }
 
+// Everything behind the glass stands still, so it is drawn once into a texture and
+// the glass bends that. Three's own transmission redraws the whole scene every frame.
+function useBackdrop(glass) {
+  const { gl, scene, camera, size, viewport, invalidate } = useThree();
+  const target = useMemo(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), []);
+  const dirty = useRef(true);
+  useEffect(() => () => target.dispose(), [target]);
+  useEffect(() => { dirty.current = true; }, [size.width, size.height, viewport.dpr]);
+  useFrame(() => {
+    if (!dirty.current || !glass.current) return;
+    dirty.current = false;
+    target.setSize(Math.round(size.width * viewport.dpr), Math.round(size.height * viewport.dpr));
+    glass.current.visible = false;
+    gl.setRenderTarget(target);
+    gl.render(scene, camera);
+    gl.setRenderTarget(null);
+    glass.current.visible = true;
+  });
+  const refresh = useCallback(() => { dirty.current = true; invalidate(); }, [invalidate]);
+  return [target.texture, refresh];
+}
+
+/** Physical glass whose see-through part samples the backdrop: same optics, one pass. */
+function Glass({ backdrop, ior, thickness, scale, dispersion = 0, tint, distance, color, ...rest }) {
+  const uniforms = useRef({ uBack: { value: null }, uIor: { value: new THREE.Vector3() }, uPath: { value: 1 }, uTint: { value: new THREE.Color() }, uFar: { value: 1 } });
+  const u = uniforms.current;
+  const spread = (ior - 1) * 0.025 * dispersion;
+  u.uBack.value = backdrop;
+  u.uIor.value.set(ior - spread, ior, ior + spread);
+  u.uPath.value = thickness * scale;
+  u.uTint.value.set(tint);
+  u.uFar.value = distance;
+  const compile = useCallback((shader) => {
+    Object.assign(shader.uniforms, uniforms.current);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGlass;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGlass = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vGlass;
+        uniform mat4 projectionMatrix;
+        uniform sampler2D uBack;
+        uniform vec3 uIor;
+        uniform vec3 uTint;
+        uniform float uPath;
+        uniform float uFar;
+        vec3 behind(vec3 from, vec3 look, vec3 n, float ior) {
+          vec4 p = projectionMatrix * viewMatrix * vec4(from + refract(look, n, 1.0 / ior) * uPath, 1.0);
+          return texture2D(uBack, p.xy / p.w * 0.5 + 0.5).rgb;
+        }`)
+      .replace('#include <transmission_fragment>', `
+        vec3 look = -normalize(vViewPosition);
+        vec3 through = vec3(behind(vGlass, look, normal, uIor.r).r, behind(vGlass, look, normal, uIor.g).g, behind(vGlass, look, normal, uIor.b).b);
+        float bounce = pow((uIor.g - 1.0) / (uIor.g + 1.0), 2.0);
+        bounce += (1.0 - bounce) * pow(1.0 - saturate(dot(normal, -look)), 5.0);
+        totalDiffuse = (1.0 - bounce) * through * pow(uTint, vec3(uPath / uFar)) * diffuseColor.rgb;`);
+  }, []);
+  return <meshPhysicalMaterial ior={ior} color={color} clearcoat={1} toneMapped={false} onBeforeCompile={compile} {...rest} />;
+}
+
 const Z = { photo: 0, text: 0.05, drops: 1.1, lens: 1.4 };
 
-function Photo({ url, ratio, focus }) {
+function Photo({ url, ratio, focus, onDraw }) {
   const texture = useLoader(THREE.TextureLoader, url, (l) => l.setCrossOrigin('anonymous'));
   const { width, height } = useThree((s) => s.viewport);
   const gl = useThree((s) => s.gl);
@@ -37,6 +97,7 @@ function Photo({ url, ratio, focus }) {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
   }, [texture, gl]);
+  useEffect(() => { onDraw(); }, [texture, onDraw]);
   // Same maths as CSS object-fit: cover with object-position, so the two line up.
   const scale = Math.max(width, height * ratio);
   const w = scale;
@@ -50,7 +111,7 @@ function Photo({ url, ratio, focus }) {
 }
 
 /** Repaints the page's own headline behind the glass so the lens can bend it. */
-function Headline({ target, onReady }) {
+function Headline({ target, onReady, onDraw }) {
   const { viewport, size } = useThree();
   const [sprite, setSprite] = useState(null);
   useEffect(() => {
@@ -101,8 +162,9 @@ function Headline({ target, onReady }) {
     })();
     return () => { live = false; texture?.dispose(); };
   }, [target, viewport.width, size.width, size.height, onReady]);
+  useEffect(() => { onDraw(); }, [sprite, onDraw]);
   if (!sprite) return null;
-  // Drawn in the opaque pass (alphaTest off, blending on) so transmission sees it.
+  // Blended by hand so the letters keep their soft edges in the backdrop too.
   return (
     <mesh position={[sprite.x, sprite.y, Z.text]} renderOrder={1}>
       <planeGeometry args={[sprite.w, sprite.h]} />
@@ -111,10 +173,10 @@ function Headline({ target, onReady }) {
   );
 }
 
-const ball = new THREE.SphereGeometry(1, 72, 48);
+const ball = new THREE.SphereGeometry(1, 64, 40);
 
 /** A slow drop of liquid glass. It follows the pointer and never quite settles. */
-function Liquid({ env, pointer, calm }) {
+function Liquid({ env, backdrop, pointer, calm }) {
   const mesh = useRef();
   const { width, height } = useThree((s) => s.viewport);
   const narrow = width < height * 1.1;
@@ -160,7 +222,7 @@ function Liquid({ env, pointer, calm }) {
 
   return (
     <mesh ref={mesh} geometry={geometry} position={[home[0], home[1], Z.lens]} scale={radius}>
-      <meshPhysicalMaterial transmission={1} roughness={0} ior={1.38} thickness={radius * 1.25} dispersion={2.6} envMap={env} envMapIntensity={0.85} specularIntensity={1} clearcoat={1} attenuationColor="#f0cf9c" attenuationDistance={radius * 9} color="#fffdf8" iridescence={0.35} iridescenceIOR={1.25} toneMapped={false} />
+      <Glass backdrop={backdrop} scale={radius} ior={1.38} thickness={radius * 1.25} dispersion={2.6} tint="#f0cf9c" distance={radius * 9} color="#fffdf8" roughness={0} envMap={env} envMapIntensity={0.85} iridescence={0.35} iridescenceIOR={1.25} />
     </mesh>
   );
 }
@@ -169,7 +231,7 @@ const DROPS = [
   [0.17, 0.32, 0.022, 0.9], [0.43, 0.24, 0.046, 0.6], [0.02, 0.05, 0.017, 1.2], [0.36, 0.33, 0.016, 1.4], [-0.455, 0.17, 0.026, 0.75],
 ];
 
-function Drops({ env, calm }) {
+function Drops({ env, backdrop, calm }) {
   const refs = useRef([]);
   const { width, height } = useThree((s) => s.viewport);
   useFrame(({ clock }) => {
@@ -186,8 +248,8 @@ function Drops({ env, calm }) {
   });
   return DROPS.map(([x, y, r], i) => (
     <mesh key={x} ref={(el) => { refs.current[i] = el; }} position={[x * width, y * height, Z.drops]} scale={r * height}>
-      <sphereGeometry args={[1, 48, 32]} />
-      <meshPhysicalMaterial transmission={1} roughness={0.02} ior={1.36} thickness={r * height * 2.4} attenuationColor="#e8a94e" attenuationDistance={r * height * 7} envMap={env} envMapIntensity={0.9} clearcoat={1} color="#fff6e6" toneMapped={false} />
+      <sphereGeometry args={[1, 32, 24]} />
+      <Glass backdrop={backdrop} scale={r * height} ior={1.36} thickness={r * height * 2.4} tint="#e8a94e" distance={r * height * 7} color="#fff6e6" roughness={0.02} envMap={env} envMapIntensity={0.9} />
     </mesh>
   ));
 }
@@ -218,7 +280,6 @@ function Dust({ calm }) {
 /** Watches real frame times. Too slow: lower the resolution, then hold still. */
 function Governor({ onStill }) {
   const setDpr = useThree((s) => s.setDpr);
-  const gl = useThree((s) => s.gl);
   const seen = useRef({ frames: 0, time: 0, step: 0 });
   useFrame((_, dt) => {
     const s = seen.current;
@@ -231,7 +292,7 @@ function Governor({ onStill }) {
     s.time = 0;
     if (!slow) return;
     s.step += 1;
-    if (s.step === 1) { setDpr(1); gl.transmissionResolutionScale = 0.6; }
+    if (s.step === 1) setDpr(1);
     if (s.step === 3) onStill();
   });
   return null;
@@ -239,13 +300,17 @@ function Governor({ onStill }) {
 
 function Scene({ photo, headline, pointer, calm, onReady }) {
   const env = useStudio();
+  const glass = useRef(null);
+  const [backdrop, redraw] = useBackdrop(glass);
   return (
     <>
-      <Photo url={photo.src} ratio={photo.ratio} focus={photo.focus} />
-      <Headline target={headline} onReady={onReady} />
-      <Dust calm={calm} />
-      <Drops env={env} calm={calm} />
-      <Liquid env={env} pointer={pointer} calm={calm} />
+      <Photo url={photo.src} ratio={photo.ratio} focus={photo.focus} onDraw={redraw} />
+      <Headline target={headline} onReady={onReady} onDraw={redraw} />
+      <group ref={glass}>
+        <Dust calm={calm} />
+        <Drops env={env} backdrop={backdrop} calm={calm} />
+        <Liquid env={env} backdrop={backdrop} pointer={pointer} calm={calm} />
+      </group>
     </>
   );
 }
@@ -256,7 +321,7 @@ export default function GlassScene({ photo, headline, pointer, active, calm: wan
   return (
     <Canvas
       flat
-      dpr={[1, 1.75]}
+      dpr={[1, 1.5]}
       frameloop={calm ? 'demand' : active ? 'always' : 'never'}
       camera={{ position: [0, 0, 14], fov: 24, near: 1, far: 40 }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}

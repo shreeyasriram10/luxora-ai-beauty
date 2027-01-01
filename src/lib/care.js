@@ -1,6 +1,6 @@
 // Turns a profile into who to see and why. Plain rules rather than a model,
 // because sending someone to the wrong professional is the costliest mistake here.
-import { concernBy, CONCERNS, GROOMING, WARNINGS } from '../data/concerns';
+import { concernBy, CONCERNS, GROOMING, WARNINGS } from '../data/concerns.js';
 
 const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0] ?? '');
 const lower = (s) => s[0].toLowerCase() + s.slice(1);

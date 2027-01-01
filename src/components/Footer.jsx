@@ -3,7 +3,7 @@ import { credits } from '../lib/photos';
 import Logo from './Logo';
 
 const groups = [
-  { title: 'Use Luxora', links: [['Build a profile', '/assessment'], ['Discover near you', '/discover'], ['Skin analysis', '/analysis'], ['Hair analysis', '/analysis?mode=hair'], ['Routine', '/routine'], ['Dashboard', '/dashboard'], ['Journal and progress', '/journal']] },
+  { title: 'Use Luxora', links: [['Build a profile', '/assessment'], ['Discover near you', '/discover'], ['Skin analysis', '/analysis'], ['Hair analysis', '/analysis?mode=hair'], ['Check a label', '/check'], ['Routine', '/routine'], ['Appointment sheet', '/appointment'], ['Dashboard', '/dashboard'], ['Journal and progress', '/journal']] },
   { title: 'Know more', links: [['Formulas and ingredients', '/formulas'], ['Memberships', '/#plans'], ['Questions', '/#questions'], ['Contact', '/contact']] },
   { title: 'Your data', links: [['Profile and settings', '/profile'], ['Export or delete', '/profile#data'], ['Privacy and terms', '/privacy']] },
 ];

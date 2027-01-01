@@ -19,6 +19,8 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const AssessmentPage = lazy(() => import('./pages/AssessmentPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const DiscoverPage = lazy(() => import('./pages/DiscoverPage'));
+const LabelPage = lazy(() => import('./pages/LabelPage'));
+const AppointmentPage = lazy(() => import('./pages/AppointmentPage'));
 const PlacePage = lazy(() => import('./pages/PlacePage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
@@ -29,6 +31,8 @@ const titles = {
   '/assessment': 'Build your beauty profile | Luxora',
   '/dashboard': 'Your dashboard | Luxora',
   '/discover': 'Discover near you | Luxora',
+  '/check': 'Check a label | Luxora',
+  '/appointment': 'Appointment sheet | Luxora',
   '/privacy': 'Privacy and terms | Luxora',
   '/analysis': 'Analyse a photo | Luxora',
   '/routine': 'Your routine | Luxora',
@@ -111,6 +115,8 @@ function Shell() {
                   <Route path="/dashboard" element={<DashboardPage />} />
                   <Route path="/discover" element={<DiscoverPage />} />
                   <Route path="/place/:provider/:id" element={<PlacePage />} />
+                  <Route path="/check" element={<LabelPage />} />
+                  <Route path="/appointment" element={<AppointmentPage />} />
                   <Route path="/privacy" element={<PrivacyPage />} />
                   <Route path="/contact" element={<ContactPage />} />
                   <Route path="*" element={<NotFoundPage />} />

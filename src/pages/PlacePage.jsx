@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CircleHelp, Clock, ExternalLink, Globe, MapPin, Navigation, Phone, RefreshCw, Star } from 'lucide-react';
 import PlaceMap, { canMap } from '../components/discover/PlaceMap';
 import { OpenState, Rating, SavePlace, SourceCredit } from '../components/discover/PlaceParts';
@@ -88,6 +88,7 @@ export default function PlacePage() {
                   : <div className="border-t border-gold/25 py-3.5"><dt className="font-semibold">Not a medical practice, as far as the listing says</dt><dd className="mt-1 text-espresso-soft">For persistent acne, pigmentation, rashes or hair loss, see a doctor first.</dd></div>}
                 <div className="border-t border-gold/25 py-3.5"><dt className="font-semibold">Services and prices</dt><dd className="mt-1 text-espresso-soft">Not confirmed. {place.listedAs ? `The listing only says “${place.listedAs}”.` : 'The listing does not describe them.'} Call before you travel.</dd></div>
               </dl>
+              {medical ? <p className="border-t border-gold/25 pt-4"><Link to="/appointment" className="link font-semibold">Prepare a sheet for this visit</Link></p> : null}
             </Focus>
             {canMap(place.provider) && Number.isFinite(place.lat) ? <PlaceMap provider={place.provider} places={[place]} area={place} radius={0.3} single activeId={place.id} onSelect={() => {}} className="h-72" /> : null}
           </div>

@@ -75,7 +75,7 @@ export default function Navbar() {
             transition={{ duration: 0.35, ease }}
             className="glass-thick mx-auto mt-3 flex max-h-[calc(100dvh-6.5rem)] max-w-page flex-col overflow-y-auto !bg-[rgba(253,246,236,0.9)] p-7 lg:hidden"
           >
-            {[...navLinks, { label: 'Profile', to: '/profile' }].map((link) => (
+            {[...navLinks, { label: 'Formulas', to: '/formulas' }, { label: 'Profile', to: '/profile' }].map((link) => (
               <NavLink key={link.to} to={link.to} onClick={() => setOpen(false)} className={({ isActive }) => `border-b border-champagne/40 py-3 font-display text-[2.6rem] font-light leading-tight ${isActive ? 'text-gold' : ''}`}>
                 {link.label}
               </NavLink>

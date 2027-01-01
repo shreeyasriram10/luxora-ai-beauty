@@ -16,6 +16,8 @@ Tell it what your skin and hair are doing. Luxora works out what matters, who is
 | --- | --- |
 | `/` | A WebGL drop of liquid glass that bends the headline and an original product still life |
 | `/assessment` | Skin type, concerns and how long they have lasted, warning signs, hair, grooming, current products, things to avoid |
+| `/check` | Photograph an ingredient list: what you avoid, what clashes with what you already use, what suits you |
+| `/appointment` | One printable page for a doctor: concerns, how long, products, allergies, questions |
 | `/discover` | Nearby places in 26 categories: distance, filters, sorting, map and list. Works by location, area or PIN code |
 | `/place/:provider/:id` | One place: contact, hours, directions, and a plain list of what could not be verified |
 | `/dashboard` | Profile, recommendations, routine, readings, saved places and products, progress |
@@ -66,6 +68,15 @@ Everything is optional. Copy `.env.example` to `.env.local`, or add the variable
 
 Ratings, phone numbers and hours are billed at Google's Enterprise rate, and reviews one level higher, so reviews are only requested when someone opens a place. The rate limit in `server/http.js` is per server instance; add a Vercel Firewall rule before heavy traffic.
 
+## Checking a label
+
+The photo is straightened in light and contrast, then read by [Tesseract](https://github.com/naptha/tesseract.js) inside the browser. It is never uploaded or saved. The text is split into ingredients, each one is looked up in `src/data/ingredients.js` with allowance for a misread letter, and the rules in `src/lib/label.js` say what matters for this person. The same label always gets the same answer.
+
+- Mercury, steroid creams and hydroquinone come first, whatever else is on the label.
+- Warnings link to their source: the US FDA, the NHS, Mayo Clinic, the American Academy of Dermatology or the European Commission.
+- There is no score. Unknown ingredients are shown as unknown.
+- **Limits.** English labels only. Curved bottles and glare lose words, so the page asks you to compare the text with the pack. A label never shows how much of an ingredient is inside.
+
 ## How the analysis works
 
 ```mermaid
@@ -113,7 +124,17 @@ npm run build    # production build in dist/
 npm run preview  # serve dist/ with the production security headers
 ```
 
-`dev` and `build` first copy the MediaPipe runtime from `node_modules` to `public/vision`.
+`dev` and `build` first copy the MediaPipe and Tesseract runtimes from `node_modules` to `public/vision` and `public/ocr`.
+
+## Tests
+
+```bash
+npm test                          # rules and server: labels, care, routine, place search
+npx playwright install chromium   # once
+npm run test:e2e                  # the production build in a real browser, desktop and phone
+```
+
+Browser tests use a stand-in for the map and AI services (`tests/support/upstream.mjs`, invented places), so they need no keys. GitHub runs everything on each pull request and each push to `main`.
 
 ## Project structure
 
@@ -127,6 +148,7 @@ src/
 ├── pages/            # one file per route, lazy-loaded
 ├── data/             # concerns, place categories, product, plan and FAQ content
 └── index.css         # design tokens and the glass system
+tests/                # unit tests, browser tests, stand-in services
 scripts/product-renders/  # Three.js studio scene behind the product images
 public/models/            # Google's face and hair models (Apache 2.0)
 ```
@@ -136,7 +158,7 @@ public/models/            # Google's face and hair models (Apache 2.0)
 - Places: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), or Google Maps when connected
 - Photography from Unsplash: [Kelsey Curtis](https://unsplash.com/@kelseycurtis)
 - Typefaces: Imbue and Hanken Grotesk, SIL Open Font License
-- Models: MediaPipe Face Landmarker and Hair Segmenter, Google
+- Models: MediaPipe Face Landmarker and Hair Segmenter, Google; Tesseract text reader (Apache 2.0)
 
 ## Author
 

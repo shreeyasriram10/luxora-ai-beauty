@@ -6,7 +6,7 @@ export const navLinks = [
   { label: 'Discover', to: '/discover' },
   { label: 'Analysis', to: '/analysis' },
   { label: 'Routine', to: '/routine' },
-  { label: 'Formulas', to: '/formulas' },
+  { label: 'Check a label', to: '/check' },
   { label: 'Dashboard', to: '/dashboard' },
 ];
 

@@ -1,13 +1,13 @@
 {
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|vision/|models/).*)",
+      "source": "/((?!api/|assets/|vision/|models/|ocr/).*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
     {
-      "source": "/(vision|models)/(.*)",
+      "source": "/(vision|models|ocr)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

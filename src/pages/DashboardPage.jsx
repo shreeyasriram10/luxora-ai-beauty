@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, MapPin, PenLine, ScanFace, Sparkles, Trash2, X } from 'lucide-react';
+import { Bookmark, FileText, MapPin, PenLine, ScanFace, Sparkles, Trash2, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import CareNeeds from '../components/CareNeeds';
 import { Rating } from '../components/discover/PlaceParts';
@@ -23,13 +23,13 @@ const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)
 
 export default function DashboardPage() {
   const store = useStore();
-  const { profile, readings, saved } = store;
+  const { profile, readings, saved, shelf } = store;
   const latest = useMemo(() => ({ skin: readings.find((r) => r.kind === 'skin'), hair: readings.find((r) => r.kind === 'hair') }), [readings]);
   const needs = useMemo(() => buildCare(profile), [profile]);
   const routine = useMemo(() => buildRoutine(profile, latest), [profile, latest]);
   const ready = hasProfile(profile) || profile.assessedAt;
 
-  if (!ready && !readings.length && !saved.places.length && !saved.products.length) {
+  if (!ready && !readings.length && !saved.places.length && !saved.products.length && !shelf.length) {
     return (
       <>
         <PageHeader title="Your dashboard">Your profile, recommendations, saved places and progress will live here, in this browser only.</PageHeader>
@@ -40,7 +40,7 @@ export default function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={profile.name ? `${profile.name}’s dashboard` : 'Your dashboard'} aside={<Button to="/assessment" look="glass" icon={PenLine} className="self-start lg:mb-2">Update my answers</Button>}>
+      <PageHeader title={profile.name ? `${profile.name}’s dashboard` : 'Your dashboard'} aside={<div className="flex flex-wrap gap-3 lg:mb-2">{needs.some((n) => n.kind === 'medical' || n.kind === 'watch') ? <Button to="/appointment" icon={FileText}>Appointment sheet</Button> : null}<Button to="/assessment" look="glass" icon={PenLine}>Update my answers</Button></div>}>
         {profile.assessedAt ? `Profile last updated on ${niceDate(profile.assessedAt)}.` : 'Everything here comes from your own answers and photos.'}
       </PageHeader>
 
@@ -68,7 +68,7 @@ export default function DashboardPage() {
 }
 
 function Profile({ latest, needs }) {
-  const { profile, insight, setInsight } = useStore();
+  const { profile, insight, setInsight, shelf } = useStore();
   const [ai, setAi] = useState(false);
   const [state, setState] = useState('idle');
   const [error, setError] = useState('');
@@ -89,6 +89,7 @@ function Profile({ latest, needs }) {
     ['Skin', `${labelOf(SKIN_TYPES, profile.skinType)}${profile.sensitive ? ', reacts easily' : ''}`],
     ['My concerns', told.length ? told.join(', ') : 'None chosen'],
     ['Salon wishes', GROOMING.filter((g) => profile.grooming.includes(g.value)).map((g) => g.label).join(', ') || 'None chosen'],
+    ['What I use', [...shelf.map((p) => p.name), profile.products].filter(Boolean).join(', ') || <Link className="link" to="/check">Add a product by its label</Link>],
     ['Keep out', [...profile.avoid, profile.avoidNotes].filter(Boolean).join(', ') || 'Nothing listed'],
   ];
   return (

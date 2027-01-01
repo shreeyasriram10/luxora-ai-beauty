@@ -1,5 +1,5 @@
 import Hero from '../components/home/Hero';
-import { ClosingSection, DiscoverSection, FormulaShowcase, HonestSection, PlansSection, QuestionsSection, RoutinePreview, UnderstandSection } from '../components/home/Sections';
+import { ClosingSection, DiscoverSection, FormulaShowcase, HonestSection, LabelSection, PlansSection, QuestionsSection, RoutinePreview, UnderstandSection } from '../components/home/Sections';
 
 export default function HomePage() {
   return (
@@ -7,6 +7,7 @@ export default function HomePage() {
       <Hero />
       <UnderstandSection />
       <DiscoverSection />
+      <LabelSection />
       <RoutinePreview />
       <FormulaShowcase />
       <HonestSection />

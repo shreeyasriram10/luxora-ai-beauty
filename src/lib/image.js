@@ -27,14 +27,14 @@ export function toCanvas(source, max = MAX_SIDE) {
   return canvas;
 }
 
-export async function fileToCanvas(file) {
+export async function fileToCanvas(file, max) {
   if (!file) throw new PhotoError('No file was selected.');
   if (file.type && !file.type.startsWith('image/')) throw new PhotoError('That is not an image. Choose a JPG or PNG photo.');
   if (file.size > MAX_BYTES) throw new PhotoError('That photo is over 30 MB. Choose a smaller copy.');
   const url = URL.createObjectURL(file);
   try {
-    const canvas = toCanvas(await loadImage(url));
-    if (Math.min(canvas.width, canvas.height) < 240) throw new PhotoError('That photo is too small to measure. Use one at least 240 pixels wide.');
+    const canvas = toCanvas(await loadImage(url), max);
+    if (Math.min(canvas.width, canvas.height) < 240) throw new PhotoError('That photo is too small to read. Use one at least 240 pixels wide.');
     return canvas;
   } finally {
     URL.revokeObjectURL(url);

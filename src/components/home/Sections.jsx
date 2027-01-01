@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, MapPin, Plus, Sparkles, X } from 'lucide-react';
+import { Check, CircleAlert, MapPin, Plus, Sparkles, X } from 'lucide-react';
 import { CATEGORIES, GROUPS } from '../../data/categories';
 import { concernBy } from '../../data/concerns';
 import { faqItems, pricingPlans, productCollections } from '../../data/siteContent';
+import { SAMPLE_LABEL } from '../../data/ingredients';
 import { buildCare } from '../../lib/care';
 import { ease, Focus, Tilt } from '../../lib/motion';
+import { checkLabel, parseLabel } from '../../lib/label';
 import { photos } from '../../lib/photos';
 import { buildRoutine, CLIMATES, SKIN_TYPES } from '../../lib/routine';
 import { useStore } from '../../lib/store';
@@ -68,6 +70,45 @@ export function DiscoverSection() {
           </div>
         </div>
       </Focus>
+    </section>
+  );
+}
+
+const LABEL = parseLabel(SAMPLE_LABEL);
+const LOOKING = [
+  { label: 'Fragrance', profile: { avoid: ['Fragrance'], concerns: [] } },
+  { label: 'Reactive skin', profile: { avoid: [], concerns: ['sensitivity'], sensitive: true } },
+  { label: 'Dryness', profile: { avoid: [], concerns: ['dryness'] } },
+  { label: 'Dark spots', profile: { avoid: [], concerns: ['dark-spots'] } },
+];
+
+/** One real label, read by the real checker through different eyes. */
+export function LabelSection() {
+  const [at, setAt] = useState(0);
+  const { findings, good } = useMemo(() => checkLabel(LABEL, { avoidNotes: '', ...LOOKING[at].profile }), [at]);
+  const bad = new Set(findings.filter((f) => f.level !== 'note').flatMap((f) => f.about));
+  const fine = new Set(good.flatMap((g) => g.by.map((b) => b.toLowerCase())));
+  const first = findings.find((f) => f.level !== 'note');
+  return (
+    <section className="mx-auto max-w-page px-5 pt-28 sm:px-8 lg:pt-40">
+      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-20">
+        <Focus className="order-2 lg:order-1">
+          <p className="font-display text-[clamp(1.9rem,3.5vw,3rem)] font-light leading-[1.28] text-espresso-soft" aria-label="Example ingredient list">
+            {LABEL.map((i, k) => {
+              const off = bad.has(i.raw);
+              const on = fine.has(i.raw.toLowerCase());
+              return <span key={i.raw}>{k ? ', ' : ''}<span className={`rounded-lg px-1 transition-colors duration-500 ${off ? 'bg-rose/20 text-rose' : on ? 'bg-champagne/45' : ''}`}>{i.raw}</span></span>;
+            })}
+          </p>
+        </Focus>
+        <Focus order={1} className="order-1 lg:order-2">
+          <h2 className="text-title">Read the back of the bottle</h2>
+          <p className="mt-6 max-w-lg text-lg text-espresso-soft">Photograph any ingredient list. The same label means different things to different people.</p>
+          <div className="mt-7 flex flex-wrap gap-2.5" role="group" aria-label="Read this label for">{LOOKING.map((l, i) => <Chip key={l.label} on={i === at} onClick={() => setAt(i)}>{l.label}</Chip>)}</div>
+          <p className="mt-6 flex min-h-[3.5rem] max-w-md gap-3 text-lg" aria-live="polite">{first ? <CircleAlert className="mt-1 h-5 w-5 shrink-0 text-rose" aria-hidden /> : <Check className="mt-1 h-5 w-5 shrink-0 text-gold" aria-hidden />}<span><strong className="font-semibold">{first ? first.title : good.length ? `${good[0].by.join(', ')} can help` : 'Nothing to flag'}.</strong></span></p>
+          <Button to="/check" className="mt-7">Check a label</Button>
+        </Focus>
+      </div>
     </section>
   );
 }

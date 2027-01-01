@@ -9,6 +9,7 @@ const EMPTY = {
   readings: [],
   routine: null,
   ticks: {},
+  shelf: [], // products whose labels were checked: { id, name, text, at }
   saved: { products: [], ingredients: [], places: [] },
   settings: { keepPhotos: true, reduceMotion: false, photoConsent: false },
 };
@@ -21,6 +22,7 @@ function read() {
       ...EMPTY,
       ...raw,
       readings: Array.isArray(raw.readings) ? raw.readings : [],
+      shelf: Array.isArray(raw.shelf) ? raw.shelf : [],
       profile: { ...EMPTY.profile, ...raw.profile },
       saved: { ...EMPTY.saved, ...raw.saved },
       settings: { ...EMPTY.settings, ...raw.settings },
@@ -99,6 +101,8 @@ export function StoreProvider({ children }) {
         const has = s.saved[kind].includes(name);
         return { ...s, saved: { ...s.saved, [kind]: has ? s.saved[kind].filter((n) => n !== name) : [...s.saved[kind], name] } };
       }),
+      addToShelf: (item) => setState((s) => ({ ...s, shelf: [item, ...s.shelf.filter((x) => x.id !== item.id)].slice(0, 20) })),
+      removeFromShelf: (id) => setState((s) => ({ ...s, shelf: s.shelf.filter((x) => x.id !== id) })),
       setInsight: (insight) => setState((s) => ({ ...s, insight })),
       // Google allows only the place ID to be kept, so that is all we keep for it.
       toggleSavedPlace: (p) => setState((s) => {
