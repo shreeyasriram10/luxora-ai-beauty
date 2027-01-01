@@ -200,7 +200,7 @@ export default function DiscoverPage() {
                   </div>
                 ) : null}
               </section>
-              {!provider || canMap(provider) ? (
+              {(provider ? canMap(provider) : state !== 'error') ? (
                 <div className="order-1 h-[46svh] min-h-[19rem] lg:sticky lg:top-28 lg:order-2 lg:h-[calc(100svh-9rem)]">
                   {provider ? <PlaceMap provider={provider} places={shown} area={area} radius={radius} activeId={active} onSelect={select} className="h-full" /> : <div className="shimmer h-full rounded-[2rem]" />}
                 </div>

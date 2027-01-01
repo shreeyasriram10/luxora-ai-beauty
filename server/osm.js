@@ -3,7 +3,9 @@
 import { CATEGORIES, categoryById } from '../src/data/categories.js';
 import { ApiError, call } from './http.js';
 
-const OVERPASS = (process.env.OVERPASS_URLS || 'https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter').split(',');
+// Servers whose published rules allow use by apps. overpass-api.de is left out on
+// purpose: it is reserved for the OpenStreetMap community.
+const OVERPASS = (process.env.OVERPASS_URLS || 'https://overpass.private.coffee/api/interpreter,https://ovp.dresel.systems/api/interpreter').split(',');
 const NOMINATIM = process.env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org/search';
 const AGENT = { 'user-agent': 'LuxoraBeauty/3.0 (+https://github.com/shreeyasriram10/luxora-ai-beauty)' };
 
@@ -28,8 +30,9 @@ async function overpass(query) {
         if (/timed out|out of memory/i.test(data.remark ?? '') && !data.elements?.length) throw new ApiError(504, 'provider_down', 'That area is too large to search at once. Try a smaller radius.');
         return data.elements ?? [];
       }
+      console.warn('overpass', new URL(url).host, res.status);
       last = new ApiError(503, 'provider_down', res.status === 429 ? 'The free map service is busy. Wait a minute and try again.' : 'The free map service did not answer. Try again in a moment.');
-    } catch (error) { last = error; }
+    } catch (error) { console.warn('overpass', new URL(url).host, error.code ?? error.name); last = error; }
   }
   throw last;
 }
