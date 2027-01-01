@@ -134,7 +134,7 @@ npx playwright install chromium   # once
 npm run test:e2e                  # the production build in a real browser, desktop and phone
 ```
 
-Browser tests use a stand-in for the map and AI services (`tests/support/upstream.mjs`, invented places), so they need no keys. GitHub runs everything on each pull request and each push to `main`.
+Browser tests use a stand-in for the map and AI services (`tests/support/upstream.mjs`, invented places), so they need no keys. GitHub runs everything on each push.
 
 ## Project structure
 
