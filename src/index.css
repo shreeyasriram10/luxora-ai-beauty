@@ -133,6 +133,19 @@
 .compare input[type='range'] { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: none; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
 .compare:focus-within .compare-handle { outline: 2px solid #fff; outline-offset: 4px; }
 
+/* ---------- Map ---------- */
+.map-tiles { filter: sepia(0.34) saturate(0.72) hue-rotate(-8deg) brightness(1.04); }
+.map-frame .leaflet-container { background: #efe2cf; font: inherit; }
+.map-frame .leaflet-control-attribution { margin: 0 1rem 0.75rem 0; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.75rem; background: rgba(255, 252, 246, 0.88); }
+.map-frame .leaflet-bar { border: 0; border-radius: 1rem; overflow: hidden; box-shadow: 0 10px 24px -10px rgba(84, 50, 24, 0.5); }
+.map-frame .leaflet-bar a { width: 2.75rem; height: 2.75rem; line-height: 2.75rem; color: var(--ink); background: #fffaf2; border-color: #ecd9bd; }
+.map-pin { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50% 50% 50% 6px; rotate: -45deg; color: #fbe9cc; background: linear-gradient(135deg, #6b4630, #2c1a11 60%, #4a2d1c); box-shadow: inset 0 1px 1px rgba(255, 228, 184, 0.8), 0 8px 14px -4px rgba(42, 22, 10, 0.6); transition: scale 0.3s var(--ease), background 0.3s; transform-origin: 0 100%; }
+.map-pin b { rotate: 45deg; font: 600 0.9rem/1 'Hanken Grotesk Variable', Arial, sans-serif; }
+.map-pin.is-on { scale: 1.25; color: #2a1a12; background: linear-gradient(135deg, #fff3da, #d9ac63); }
+.map-here { display: block; width: 22px; height: 22px; border-radius: 50%; border: 4px solid #fffaf2; background: #b5655a; box-shadow: 0 0 0 1px rgba(84, 50, 24, 0.35), 0 4px 10px rgba(84, 50, 24, 0.5); }
+.no-bar { scrollbar-width: none; }
+.no-bar::-webkit-scrollbar { display: none; }
+
 /* ---------- Scan ---------- */
 .scan-line { position: absolute; left: 0; right: 0; top: 0; height: 34%; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(255, 226, 170, 0.1) 60%, rgba(255, 226, 170, 0.6) 99%, #fff); animation: scan 2.6s cubic-bezier(0.6, 0, 0.4, 1) infinite alternate; mix-blend-mode: screen; }
 @keyframes scan { from { transform: translateY(-100%); } to { transform: translateY(294%); } }

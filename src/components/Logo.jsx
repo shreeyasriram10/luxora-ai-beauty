@@ -1,4 +1,4 @@
-/** Wordmark: the "o" is the lens. */
+/** Wordmark: the "o" is a drop of glass. */
 export default function Logo({ className = 'text-[1.9rem]' }) {
   return (
     <span className={`flex items-baseline font-display font-normal leading-none ${className}`} aria-hidden>

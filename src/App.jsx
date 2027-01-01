@@ -6,6 +6,7 @@ import Navbar from './components/Navbar';
 import Button from './components/ui/Button';
 import { Toasts } from './components/ui/Overlay';
 import { ease, useCalm, useGlassLight } from './lib/motion';
+import { AreaProvider } from './lib/area';
 import { StoreProvider } from './lib/store';
 import HomePage from './pages/HomePage';
 
@@ -15,11 +16,20 @@ const RoutinePage = lazy(() => import('./pages/RoutinePage'));
 const FormulasPage = lazy(() => import('./pages/FormulasPage'));
 const JournalPage = lazy(() => import('./pages/JournalPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const AssessmentPage = lazy(() => import('./pages/AssessmentPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const DiscoverPage = lazy(() => import('./pages/DiscoverPage'));
+const PlacePage = lazy(() => import('./pages/PlacePage'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 const titles = {
-  '/': 'Luxora: look closer',
+  '/': 'Luxora: care that knows you',
+  '/assessment': 'Build your beauty profile | Luxora',
+  '/dashboard': 'Your dashboard | Luxora',
+  '/discover': 'Discover near you | Luxora',
+  '/privacy': 'Privacy and terms | Luxora',
   '/analysis': 'Analyse a photo | Luxora',
   '/routine': 'Your routine | Luxora',
   '/formulas': 'Formulas and ingredients | Luxora',
@@ -97,6 +107,11 @@ function Shell() {
                   <Route path="/formulas" element={<FormulasPage />} />
                   <Route path="/journal" element={<JournalPage />} />
                   <Route path="/profile" element={<ProfilePage />} />
+                  <Route path="/assessment" element={<AssessmentPage />} />
+                  <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/discover" element={<DiscoverPage />} />
+                  <Route path="/place/:provider/:id" element={<PlacePage />} />
+                  <Route path="/privacy" element={<PrivacyPage />} />
                   <Route path="/contact" element={<ContactPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
@@ -114,9 +129,11 @@ function Shell() {
 export default function App() {
   return (
     <StoreProvider>
-      <BrowserRouter>
-        <Shell />
-      </BrowserRouter>
+      <AreaProvider>
+        <BrowserRouter>
+          <Shell />
+        </BrowserRouter>
+      </AreaProvider>
     </StoreProvider>
   );
 }

@@ -1,15 +1,16 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 const KEY = 'luxora:v1';
 export const MAX_READINGS = 24;
 
 const EMPTY = {
-  profile: { name: '', skinType: 'balanced', hairGoal: 'shine', climate: 'humid', sensitive: false },
+  profile: { name: '', skinType: 'balanced', hairGoal: 'shine', climate: 'humid', sensitive: false, concerns: [], durations: {}, warnings: [], grooming: [], products: '', avoid: [], avoidNotes: '', assessedAt: null },
+  insight: null, // written by Gemini, only when asked for
   readings: [],
   routine: null,
   ticks: {},
-  saved: { products: [], ingredients: [] },
-  settings: { keepPhotos: true, reduceMotion: false },
+  saved: { products: [], ingredients: [], places: [] },
+  settings: { keepPhotos: true, reduceMotion: false, photoConsent: false },
 };
 
 function read() {
@@ -62,7 +63,8 @@ export function StoreProvider({ children }) {
     setTimeout(() => dismiss(id), action ? 7000 : 4200);
   }, [dismiss]);
 
-  useEffect(() => {
+  // Layout effect, so a change is on disk before anyone can leave the page.
+  useLayoutEffect(() => {
     const result = write(state);
     if (!result.ok && !warned.current) {
       warned.current = true;
@@ -97,6 +99,14 @@ export function StoreProvider({ children }) {
         const has = s.saved[kind].includes(name);
         return { ...s, saved: { ...s.saved, [kind]: has ? s.saved[kind].filter((n) => n !== name) : [...s.saved[kind], name] } };
       }),
+      setInsight: (insight) => setState((s) => ({ ...s, insight })),
+      // Google allows only the place ID to be kept, so that is all we keep for it.
+      toggleSavedPlace: (p) => setState((s) => {
+        const has = s.saved.places.some((x) => x.id === p.id);
+        const entry = p.provider === 'osm' ? { provider: 'osm', id: p.id, name: p.name, at: Date.now() } : { provider: p.provider, id: p.id, at: Date.now() };
+        return { ...s, saved: { ...s.saved, places: has ? s.saved.places.filter((x) => x.id !== p.id) : [entry, ...s.saved.places].slice(0, 40) } };
+      }),
+      clearAssessment: () => setState((s) => ({ ...s, insight: null, profile: { ...EMPTY.profile, name: s.profile.name } })),
       reset: () => setState(EMPTY),
     };
   }, []);

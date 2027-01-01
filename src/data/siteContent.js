@@ -3,10 +3,11 @@ import elixir from '../assets/products/elixir.webp';
 import serum from '../assets/products/serum.webp';
 
 export const navLinks = [
+  { label: 'Discover', to: '/discover' },
   { label: 'Analysis', to: '/analysis' },
   { label: 'Routine', to: '/routine' },
   { label: 'Formulas', to: '/formulas' },
-  { label: 'Journal', to: '/journal' },
+  { label: 'Dashboard', to: '/dashboard' },
 ];
 
 export const productCollections = [
@@ -60,6 +61,9 @@ export const pricingPlans = [
 export const faqItems = [
   { question: 'How does the AI analysis work?', answer: 'A face model finds 478 points on your photo and uses them to outline your forehead, cheeks, nose, chin and under-eyes. Luxora then measures colour, brightness and fine detail inside those outlines. For hair, a second model separates hair from background and the same kind of measurement follows. Every number comes from your pixels.' },
   { question: 'Where does my photo go?', answer: 'Nowhere. The models are downloaded to your browser and run there. Your journal is saved in this browser only, and you can delete it from Profile at any time.' },
+  { question: 'Where do the clinics and salons come from?', answer: 'From live map data: Google Maps when it is connected, otherwise OpenStreetMap. Each result shows its source. Luxora never invents a place, rating or phone number, and no business pays to appear.' },
+  { question: 'Are the dermatologists verified?', answer: 'No. A map listing does not prove a medical qualification, and Luxora says so on every clinic. Ask for the registration number and check it on the Indian Medical Register before you book.' },
+  { question: 'Do you track my location?', answer: 'No. Your browser asks first, we use your position for one search, and it is forgotten when you close the tab. You can also search by city, area or PIN code.' },
   { question: 'Is this a medical assessment?', answer: 'No. Luxora describes what a camera can see in one photo. It cannot diagnose anything. If a mark changes, or something itches, bleeds or worries you, see a dermatologist.' },
   { question: 'Why did my numbers change since yesterday?', answer: 'Light is usually the reason. Stand in the same place, at the same time of day, facing a window, with no flash. Readings taken that way are worth comparing.' },
   { question: 'Does it work on deep skin tones?', answer: 'Most measurements compare your skin with itself, for example your cheeks with your own forehead, rather than with a standard. Very dark photos are harder to read on any skin, so Luxora checks exposure first and tells you when a photo is not good enough.' },

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion';
-import { Menu, ScanFace, UserRound, X } from 'lucide-react';
+import { Menu, Sparkles, UserRound, X } from 'lucide-react';
 import { navLinks } from '../data/siteContent';
 import { ease } from '../lib/motion';
+import { useStore } from '../lib/store';
 import Button from './ui/Button';
 import Logo from './Logo';
 
@@ -11,6 +12,8 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const { pathname } = useLocation();
+  const { profile } = useStore();
+  const started = Boolean(profile.assessedAt);
   const { scrollY } = useScroll();
   const toggle = useRef(null);
 
@@ -39,7 +42,7 @@ export default function Navbar() {
 
         <nav aria-label="Main" className="hidden items-center lg:flex">
           {navLinks.map((link) => (
-            <NavLink key={link.to} to={link.to} className="relative px-5 py-2.5 font-medium">
+            <NavLink key={link.to} to={link.to} className="relative px-4 py-2.5 xl:px-5 font-medium">
               {({ isActive }) => (
                 <>
                   {isActive ? <motion.span layoutId="nav" className="glass-key absolute inset-0" transition={{ type: 'spring', stiffness: 380, damping: 34 }} /> : null}
@@ -54,7 +57,7 @@ export default function Navbar() {
           <Link to="/profile" aria-label="Profile and settings" className="hidden h-11 w-11 place-items-center rounded-full transition-colors hover:bg-white/60 sm:grid">
             <UserRound className="h-5 w-5" strokeWidth={1.6} aria-hidden />
           </Link>
-          <Button to="/analysis" size="sm" icon={ScanFace} className="hidden sm:inline-flex">Analyse a photo</Button>
+          <Button to={started ? '/discover' : '/assessment'} size="sm" icon={Sparkles} className="hidden sm:inline-flex">{started ? 'Find care' : 'Build my profile'}</Button>
           <button ref={toggle} type="button" aria-expanded={open} aria-controls="menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((v) => !v)} className="glass-key grid h-11 w-11 place-items-center lg:hidden">
             {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
           </button>
@@ -77,7 +80,7 @@ export default function Navbar() {
                 {link.label}
               </NavLink>
             ))}
-            <Button to="/analysis" icon={ScanFace} className="mt-7 w-full">Analyse a photo</Button>
+            <Button to={started ? '/discover' : '/assessment'} icon={Sparkles} className="mt-7 w-full">{started ? 'Find care' : 'Build my profile'}</Button>
           </motion.nav>
         ) : null}
       </AnimatePresence>

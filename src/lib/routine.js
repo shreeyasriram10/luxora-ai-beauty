@@ -1,10 +1,9 @@
+import { SKIN_TYPES } from '../data/concerns';
+import { avoids } from './care';
+
 // The routine engine. Plain rules, so every suggestion can say why it is there.
 
-export const SKIN_TYPES = [
-  { value: 'dry', label: 'Dry', hint: 'Feels tight after washing' },
-  { value: 'balanced', label: 'Balanced', hint: 'Comfortable most days' },
-  { value: 'oily', label: 'Oily', hint: 'Shiny again by midday' },
-];
+export { SKIN_TYPES };
 export const HAIR_GOALS = [
   { value: 'shine', label: 'Shine', hint: 'More light, less dullness' },
   { value: 'volume', label: 'Volume', hint: 'Lift at the roots' },
@@ -20,6 +19,7 @@ export const labelOf = (list, value) => list.find((o) => o.value === value)?.lab
 const routineBases = {
   dry: { morning: ['Cream cleanser', 'Barrier serum', 'Gold-finish SPF'], evening: ['Soft cleanse', 'Peptide essence', 'Velvet repair cream'] },
   balanced: { morning: ['Gentle gel cleanse', 'Glow serum', 'Silk SPF veil'], evening: ['Reset cleanse', 'Hydration mask', 'Barrier cream'] },
+  combination: { morning: ['Gentle gel cleanse', 'Niacinamide serum', 'Silk SPF veil'], evening: ['Reset cleanse', 'Hydration mask', 'Gel-cream moisturizer'] },
   oily: { morning: ['Foaming cleanse', 'Niacinamide serum', 'Lightweight SPF'], evening: ['Balancing cleanse', 'Pore refine toner', 'Gel-cream moisturizer'] },
 };
 
@@ -41,13 +41,18 @@ const STEPS = {
   'Lightweight SPF': { how: 'Two finger-lengths of a fluid or gel, every morning.', why: 'A fluid you enjoy wearing is the one you will wear.' },
   'Balancing cleanse': { how: 'One minute, then pat dry.', why: 'Oil binds sunscreen and dust. This clears both.' },
   'Pore refine toner': { how: 'Sweep across the T-zone on two or three evenings a week.', why: 'Loosens the build-up that makes pores look larger.', active: 'AHA Blend' },
+  'Hydrating mist': { how: 'A light layer of plain hydration, pressed in.', why: 'Keeps the step without the ingredient you avoid. Check the label before you buy.' },
+  'Plain moisturiser': { how: 'A fragrance-free moisturiser you already tolerate.', why: 'Keeps the step without the ingredient you avoid. Check the label before you buy.' },
   'Gel-cream moisturizer': { how: 'A thin layer, even on oily days.', why: 'Skipping moisture can leave oily skin tight and shinier.', active: 'Niacinamide' },
 };
 
 const step = (name, extra) => ({ id: name.toLowerCase().replace(/\W+/g, '-'), name, ...STEPS[name], ...extra });
 const level = (reading, key) => reading?.metrics?.[key]?.level ?? null;
 
-export function buildRoutine({ skinType, hairGoal, climate, sensitive }, { skin, hair } = {}) {
+export function buildRoutine(profile, { skin, hair } = {}) {
+  const { skinType, hairGoal, climate } = profile;
+  const has = (c) => profile.concerns.includes(c);
+  const sensitive = profile.sensitive || has('sensitivity');
   const base = routineBases[skinType] ?? routineBases.balanced;
   const morning = base.morning.map((n) => step(n));
   const evening = base.evening.map((n) => step(n));
@@ -55,7 +60,7 @@ export function buildRoutine({ skinType, hairGoal, climate, sensitive }, { skin,
   const change = (because, did) => changes.push({ because, did });
 
   const red = level(skin, 'redness') === 2;
-  const gentle = sensitive || red;
+  const gentle = sensitive || red || has('redness');
 
   if (red && skinType !== 'dry') {
     evening[1] = step('Barrier serum', { adjusted: true });
@@ -64,7 +69,7 @@ export function buildRoutine({ skinType, hairGoal, climate, sensitive }, { skin,
     evening[1] = step('Peptide essence', { adjusted: true });
     change('You told us your skin is sensitive', 'Peptide essence replaces the acid toner.');
   }
-  if (level(skin, 'shine') === 2 && skinType !== 'oily') {
+  if (level(skin, 'shine') === 2 && !morning.some((m) => m.name === 'Niacinamide serum')) {
     const tzone = skin.shinePattern === 'tzone';
     morning.splice(1, 0, step('Niacinamide serum', { adjusted: true, how: tzone ? 'One drop on the forehead, nose and chin only.' : 'Two drops, pressed in from the nose outwards.' }));
     change(`Shine was high ${tzone ? 'through your T-zone' : 'across your face'}`, 'Niacinamide serum joins the morning.');
@@ -73,6 +78,12 @@ export function buildRoutine({ skinType, hairGoal, climate, sensitive }, { skin,
     const spf = morning.at(-1);
     morning[morning.length - 1] = { ...spf, adjusted: true, how: `${spf.how} Top up at midday.` };
     change('Your tone varied across your face', 'A midday sunscreen top-up is added. Sun deepens uneven tone fastest.');
+  }
+
+  if ((has('pigmentation') || has('dark-spots') || has('acne-marks')) && level(skin, 'evenness') !== 2) {
+    const spf = morning.at(-1);
+    morning[morning.length - 1] = { ...spf, adjusted: true, how: `${spf.how} Top up at midday.` };
+    change('You want to care for marks or pigmentation', 'A midday sunscreen top-up is added. Sun makes marks last longer.');
   }
 
   const weeklyByClimate = {
@@ -84,7 +95,7 @@ export function buildRoutine({ skinType, hairGoal, climate, sensitive }, { skin,
   if (gentle && climate === 'temperate') {
     weekly[0] = { id: 'weekly-climate', name: 'Rest night', how: 'Cleanse, moisturise, nothing else.', why: 'Skips the polish while your skin is reactive.' };
   }
-  if (level(skin, 'texture') === 2 && !gentle) {
+  if (level(skin, 'texture') === 2 && !gentle && !has('acne')) {
     weekly.push({ id: 'weekly-aha', name: 'AHA evening', how: 'One evening a week, in place of your serum. Sunscreen the next morning matters most.', why: 'Your reading showed pronounced texture.', active: 'AHA Blend', adjusted: true });
     change('Texture read as pronounced', 'One AHA evening a week is added.');
   }
@@ -104,7 +115,14 @@ export function buildRoutine({ skinType, hairGoal, climate, sensitive }, { skin,
     change('Your ends read differently from your roots', 'A longer condition for the last third is added.');
   }
 
-  return { morning, evening, weekly, hair: hairSteps, changes };
+  // Anything the visitor avoids comes out, and something plain takes its place.
+  const plain = { morning: 'Hydrating mist', evening: 'Plain moisturiser' };
+  const clear = (steps, swap) => steps.flatMap((s) => {
+    if (!avoids(profile, s.active)) return [s];
+    change(`You avoid ${s.active}`, swap ? `${s.name} is replaced with something without it.` : `${s.name} is left out.`);
+    return swap ? [{ ...step(swap, { adjusted: true }), id: `${s.id}-plain` }] : [];
+  });
+  return { morning: clear(morning, plain.morning), evening: clear(evening, plain.evening), weekly: clear(weekly), hair: clear(hairSteps), changes };
 }
 
 /** What a skin reading suggests. Only a starting point: you know your skin. */

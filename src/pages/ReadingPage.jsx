@@ -120,7 +120,7 @@ function Reading({ reading }) {
           {changes.length ? (
             <ul className="mt-5">{changes.map((c) => <li key={c.did} className="border-t border-gold/25 py-4"><p className="text-lg font-semibold">{c.did}</p><p className="text-espresso-soft">{c.because}.</p></li>)}</ul>
           ) : <p className="mt-4 max-w-prose text-lg text-espresso-soft">Nothing here calls for a change. Keep the basics steady and take another reading in two weeks.</p>}
-          <div className="mt-auto flex flex-wrap gap-3 pt-7"><Button to="/routine">{changes.length ? 'Open my updated routine' : 'Open my routine'}</Button><Button to={`/analysis${kind === 'hair' ? '?mode=hair' : ''}`} look="glass">Take another reading</Button></div>
+          <div className="mt-auto flex flex-wrap gap-3 pt-7"><Button to="/routine">{changes.length ? 'Open my updated routine' : 'Open my routine'}</Button><Button to="/dashboard" look="glass">See it in my profile</Button><Button to={`/analysis${kind === 'hair' ? '?mode=hair' : ''}`} look="quiet">Take another reading</Button></div>
         </Focus>
 
         <Focus as="section" className="glass p-7 sm:p-9">

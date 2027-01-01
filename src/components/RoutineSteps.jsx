@@ -18,7 +18,7 @@ export default function RoutineSteps({ steps, dark, detail = true, done, onToggl
             <span className="min-w-0 pt-1">
               <span className="block text-lg font-semibold leading-tight">
                 {s.name}
-                {s.adjusted ? <span className={`mt-0.5 block text-base font-medium ${dark ? 'text-[#e0bf86]' : 'text-gold'}`}>From your reading</span> : null}
+                {s.adjusted ? <span className={`mt-0.5 block text-base font-medium ${dark ? 'text-[#e0bf86]' : 'text-gold'}`}>Adjusted for you</span> : null}
               </span>
               {detail ? <span className={`mt-1 block text-base leading-snug ${dark ? 'text-[#dcc8b0]' : 'text-espresso-soft'}`}>{s.how}</span> : null}
               {detail === 'full' ? <span className={`mt-1 block text-base leading-snug ${dark ? 'text-[#dcc8b0]' : 'text-espresso-soft'}`}>{s.why}</span> : null}

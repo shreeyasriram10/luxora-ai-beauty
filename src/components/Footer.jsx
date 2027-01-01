@@ -3,9 +3,9 @@ import { credits } from '../lib/photos';
 import Logo from './Logo';
 
 const groups = [
-  { title: 'Use Luxora', links: [['Skin analysis', '/analysis'], ['Hair analysis', '/analysis?mode=hair'], ['Build a routine', '/routine'], ['Journal', '/journal']] },
+  { title: 'Use Luxora', links: [['Build a profile', '/assessment'], ['Discover near you', '/discover'], ['Skin analysis', '/analysis'], ['Hair analysis', '/analysis?mode=hair'], ['Routine', '/routine'], ['Dashboard', '/dashboard'], ['Journal and progress', '/journal']] },
   { title: 'Know more', links: [['Formulas and ingredients', '/formulas'], ['Memberships', '/#plans'], ['Questions', '/#questions'], ['Contact', '/contact']] },
-  { title: 'Your data', links: [['Profile and settings', '/profile'], ['Export or delete', '/profile#data']] },
+  { title: 'Your data', links: [['Profile and settings', '/profile'], ['Export or delete', '/profile#data'], ['Privacy and terms', '/privacy']] },
 ];
 
 export default function Footer() {
@@ -13,7 +13,7 @@ export default function Footer() {
     <footer className="on-dark relative mt-28 overflow-hidden bg-espresso text-[#f3e3cd]">
       <div className="mx-auto max-w-page px-5 pb-10 pt-20 sm:px-8">
         <div className="grid gap-14 lg:grid-cols-[1.1fr_1.6fr]">
-          <p className="max-w-sm font-display text-heading font-light">Beauty intelligence that keeps your photos to yourself.</p>
+          <p className="max-w-sm font-display text-heading font-light">Beauty intelligence that starts with you, and ends with someone who can help.</p>
           <div className="grid gap-10 sm:grid-cols-3">
             {groups.map((g) => (
               <nav key={g.title} aria-label={g.title}>

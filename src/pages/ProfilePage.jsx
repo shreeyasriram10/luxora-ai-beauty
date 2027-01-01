@@ -1,22 +1,24 @@
 import { useState } from 'react';
-import { Download, ImageOff, Trash2 } from 'lucide-react';
+import { Download, Eraser, ImageOff, Trash2 } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import Button from '../components/ui/Button';
 import { Dialog } from '../components/ui/Overlay';
 import { Segmented, Switch } from '../components/ui/Segmented';
 import { Focus } from '../lib/motion';
 import { CLIMATES, HAIR_GOALS, SKIN_TYPES } from '../lib/routine';
+import { useArea } from '../lib/area';
 import { today, useStore } from '../lib/store';
 
 export default function ProfilePage() {
   const store = useStore();
-  const { profile, settings, readings, setProfile, setSettings, dropPhotos, reset, notify } = store;
+  const { profile, settings, readings, setProfile, setSettings, dropPhotos, clearAssessment, reset, notify } = store;
+  const { forget } = useArea();
   const [ask, setAsk] = useState(null);
   const photos = readings.filter((r) => r.photo).length;
 
   const download = () => {
-    const { profile: p, readings: r, routine, ticks, saved, settings: s } = store;
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ profile: p, readings: r, routine, ticks, saved, settings: s }, null, 2)], { type: 'application/json' }));
+    const { profile: p, readings: r, routine, ticks, saved, settings: s, insight } = store;
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ profile: p, insight, readings: r, routine, ticks, saved, settings: s }, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
     a.download = `luxora-journal-${today()}.json`;
@@ -33,11 +35,11 @@ export default function ProfilePage() {
         <Focus as="section" className="glass-thick flex flex-col gap-7 p-6 sm:p-9">
           <h2 className="text-heading">About you</h2>
           <label className="block"><span className="mb-2 block font-semibold">First name</span><input className="field" value={profile.name} maxLength={40} autoComplete="given-name" placeholder="Used only to greet you" onChange={(e) => setProfile({ name: e.target.value })} /></label>
-          <Segmented label="Skin" options={plain(SKIN_TYPES)} value={profile.skinType} onChange={(skinType) => setProfile({ skinType })} />
+          <Segmented stack label="Skin" options={plain(SKIN_TYPES)} value={profile.skinType} onChange={(skinType) => setProfile({ skinType })} />
           <Segmented label="Hair goal" options={plain(HAIR_GOALS)} value={profile.hairGoal} onChange={(hairGoal) => setProfile({ hairGoal })} />
           <Segmented label="Climate" options={plain(CLIMATES)} value={profile.climate} onChange={(climate) => setProfile({ climate })} />
           <div className="-my-4"><Switch label="My skin reacts easily" hint="Leaves out acids and adds recovery nights." checked={profile.sensitive} onChange={(sensitive) => setProfile({ sensitive })} /></div>
-          <Button to="/routine" look="glass" className="self-start">See my routine</Button>
+          <div className="flex flex-wrap gap-3"><Button to="/assessment" look="glass">Update my concerns</Button><Button to="/routine" look="quiet">See my routine</Button></div>
         </Focus>
 
         <div className="grid gap-5">
@@ -54,6 +56,7 @@ export default function ProfilePage() {
             <div className="mt-6 flex flex-wrap gap-3">
               <Button look="glass" icon={Download} onClick={download}>Download my journal</Button>
               <Button look="glass" icon={ImageOff} disabled={!photos} onClick={() => setAsk('photos')}>Delete photos only</Button>
+              <Button look="glass" icon={Eraser} disabled={!profile.assessedAt && !profile.concerns.length} onClick={() => setAsk('answers')}>Delete my answers</Button>
               <Button look="quiet" icon={Trash2} className="!text-rose" onClick={() => setAsk('all')}>Delete everything</Button>
             </div>
           </Focus>
@@ -63,7 +66,10 @@ export default function ProfilePage() {
       <Dialog open={ask === 'photos'} onClose={() => setAsk(null)} title={`Delete ${photos} ${photos === 1 ? 'photo' : 'photos'}?`} actions={<><Button onClick={() => { dropPhotos(); setAsk(null); notify('Photos deleted. Measurements kept.'); }}>Delete photos</Button><Button look="glass" onClick={() => setAsk(null)}>Keep them</Button></>}>
         Measurements and trends stay. Maps and comparisons will no longer be available. This cannot be undone.
       </Dialog>
-      <Dialog open={ask === 'all'} onClose={() => setAsk(null)} title="Delete everything?" actions={<><Button onClick={() => { reset(); setAsk(null); notify('Everything deleted.'); }}>Delete everything</Button><Button look="glass" onClick={() => setAsk(null)}>Keep my journal</Button></>}>
+      <Dialog open={ask === 'answers'} onClose={() => setAsk(null)} title="Delete your answers?" actions={<><Button onClick={() => { clearAssessment(); setAsk(null); notify('Your answers were deleted.'); }}>Delete answers</Button><Button look="glass" onClick={() => setAsk(null)}>Keep them</Button></>}>
+        Your concerns, warnings, preferences, products and allergies will be removed. Readings and saved places stay. This cannot be undone.
+      </Dialog>
+      <Dialog open={ask === 'all'} onClose={() => setAsk(null)} title="Delete everything?" actions={<><Button onClick={() => { reset(); forget(); setAsk(null); notify('Everything deleted.'); }}>Delete everything</Button><Button look="glass" onClick={() => setAsk(null)}>Keep my journal</Button></>}>
         Your profile, readings, photos, routine and saved items will be removed from this browser. This cannot be undone.
       </Dialog>
     </>

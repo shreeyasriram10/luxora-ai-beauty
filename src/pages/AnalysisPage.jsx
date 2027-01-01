@@ -34,7 +34,7 @@ export default function AnalysisPage() {
   const [params, setParams] = useSearchParams();
   const mode = params.get('mode') === 'hair' ? 'hair' : 'skin';
   const copy = COPY[mode];
-  const { addReading, settings, notify } = useStore();
+  const { addReading, settings, setSettings, notify } = useStore();
   const navigate = useNavigate();
   const calm = useCalm();
 
@@ -176,10 +176,13 @@ export default function AnalysisPage() {
                   ) : (
                     <>
                       <Button look="glass" icon={RotateCcw} onClick={clear}>Use another photo</Button>
-                      {problems ? null : <Button size="lg" icon={Sparkles} onClick={analyse}>{error ? 'Try again' : 'Start the analysis'}</Button>}
+                      {problems ? null : <Button size="lg" icon={Sparkles} onClick={analyse} disabled={!settings.photoConsent}>{error ? 'Try again' : 'Start the analysis'}</Button>}
                     </>
                   )}
                 </div>
+                {working || problems ? null : (
+                  <label className="mx-2 mt-3 flex cursor-pointer gap-3 text-base leading-snug"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#7f5e28]" checked={settings.photoConsent} onChange={(e) => setSettings({ photoConsent: e.target.checked })} /><span>I agree to this photo being analysed on my device. {settings.keepPhotos ? 'It is saved in this browser with the result, and I can delete it at any time.' : 'Only the measurements are saved.'}</span></label>
+                )}
               </motion.div>
             ) : (
               <motion.div key="drop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>

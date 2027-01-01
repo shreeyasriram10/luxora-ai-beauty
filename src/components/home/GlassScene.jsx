@@ -111,54 +111,62 @@ function Headline({ target, onReady }) {
   );
 }
 
-function Lens({ env, pointer, calm }) {
-  const group = useRef();
+const ball = new THREE.SphereGeometry(1, 72, 48);
+
+/** A slow drop of liquid glass. It follows the pointer and never quite settles. */
+function Liquid({ env, pointer, calm }) {
+  const mesh = useRef();
   const { width, height } = useThree((s) => s.viewport);
-  const narrow = width < height;
-  const radius = narrow ? Math.min(width * 0.24, height * 0.2) : height * 0.215;
-  const home = narrow ? [width * 0.08, height * 0.04] : [width * 0.12, height * 0.03];
+  const narrow = width < height * 1.1;
+  const radius = narrow ? Math.min(width * 0.17, height * 0.15) : height * 0.15;
+  const home = narrow ? [-width * 0.24, height * 0.24] : [width * 0.01, height * 0.2];
+  const geometry = useMemo(() => ball.clone(), []);
+  const speed = useRef([0, 0]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
 
   useFrame(({ clock }, dt) => {
-    const g = group.current;
-    const t = clock.elapsedTime;
-    let x = home[0];
-    let y = home[1];
-    if (!calm) {
-      if (pointer.current) {
-        x = pointer.current[0] * width * 0.5;
-        y = pointer.current[1] * height * 0.5;
-        if (!narrow && x < -0.12 * width) y = Math.max(y, 0.1 * height); // stay on the headline, off the paragraph
-      } else {
-        x += Math.sin(t * 0.42) * width * (narrow ? 0.16 : 0.15);
-        y += Math.sin(t * 0.63 + 1) * height * 0.09;
-      }
+    const m = mesh.current;
+    const t = calm ? 2.4 : clock.elapsedTime;
+    let [x, y] = home;
+    if (!calm && pointer.current) {
+      x = pointer.current[0] * width * 0.5;
+      y = pointer.current[1] * height * 0.5;
+      if (!narrow && x < -0.1 * width) y = Math.max(y, 0.04 * height); // stay on the headline, off the paragraph
+    } else if (!calm) {
+      x += Math.sin(t * 0.31) * width * 0.07;
+      y += Math.sin(t * 0.47 + 1) * height * 0.05;
     }
-    const k = calm ? 1 : 1 - Math.exp(-dt * 3.4);
-    const dx = x - g.position.x;
-    const dy = y - g.position.y;
-    g.position.x += dx * k;
-    g.position.y += dy * k;
-    // Leans into its own movement, like something with weight.
-    g.rotation.y += (THREE.MathUtils.clamp(dx * 0.35, -0.5, 0.5) - g.rotation.y) * k;
-    g.rotation.x += (THREE.MathUtils.clamp(-dy * 0.35, -0.5, 0.5) - g.rotation.x) * k;
+    const k = calm ? 1 : 1 - Math.exp(-dt * 2.4);
+    const dx = (x - m.position.x) * k;
+    const dy = (y - m.position.y) * k;
+    m.position.x += dx;
+    m.position.y += dy;
+    speed.current[0] += (dx * 2.2 - speed.current[0]) * 0.12;
+    speed.current[1] += (dy * 2.2 - speed.current[1]) * 0.12;
+
+    // Surface tension: low waves, plus a stretch along the direction of travel.
+    const from = ball.attributes.position;
+    const to = geometry.attributes.position;
+    const [sx, sy] = speed.current;
+    for (let i = 0; i < from.count; i += 1) {
+      const px = from.getX(i), py = from.getY(i), pz = from.getZ(i);
+      const wave = 1 + 0.085 * Math.sin(px * 2.1 + t * 0.9) * Math.cos(py * 1.8 - t * 0.7) + 0.05 * Math.sin(py * 3.1 + pz * 2 + t * 1.2);
+      const pull = Math.max(-0.35, Math.min(0.35, px * sx + py * sy));
+      to.setXYZ(i, px * wave + sx * pull * 0.5, py * wave + sy * pull * 0.5, pz * wave * 0.5);
+    }
+    to.needsUpdate = true;
+    geometry.computeVertexNormals();
   });
 
   return (
-    <group ref={group} position={[home[0], home[1], Z.lens]}>
-      <mesh scale={[radius, radius, radius * 0.34]}>
-        <sphereGeometry args={[1, 96, 64]} />
-        <meshPhysicalMaterial transmission={1} roughness={0} ior={1.42} thickness={radius * 1.15} dispersion={2.2} envMap={env} envMapIntensity={0.8} specularIntensity={0.9} clearcoat={1} clearcoatRoughness={0} color="#fffdf8" toneMapped={false} />
-      </mesh>
-      <mesh>
-        <torusGeometry args={[radius * 1.005, radius * 0.032, 32, 160]} />
-        <meshStandardMaterial color="#e3c48c" metalness={1} roughness={0.16} envMap={env} envMapIntensity={1.15} />
-      </mesh>
-    </group>
+    <mesh ref={mesh} geometry={geometry} position={[home[0], home[1], Z.lens]} scale={radius}>
+      <meshPhysicalMaterial transmission={1} roughness={0} ior={1.38} thickness={radius * 1.25} dispersion={2.6} envMap={env} envMapIntensity={0.85} specularIntensity={1} clearcoat={1} attenuationColor="#f0cf9c" attenuationDistance={radius * 9} color="#fffdf8" iridescence={0.35} iridescenceIOR={1.25} toneMapped={false} />
+    </mesh>
   );
 }
 
 const DROPS = [
-  [-0.1, 0.27, 0.026, 0.9], [0.42, 0.2, 0.055, 0.6], [0.45, -0.19, 0.03, 1.2], [0.3, -0.31, 0.044, 0.75], [0.38, -0.39, 0.018, 1.4],
+  [0.17, 0.32, 0.022, 0.9], [0.43, 0.24, 0.046, 0.6], [0.02, 0.05, 0.017, 1.2], [0.36, 0.33, 0.016, 1.4], [-0.455, 0.17, 0.026, 0.75],
 ];
 
 function Drops({ env, calm }) {
@@ -237,12 +245,12 @@ function Scene({ photo, headline, pointer, calm, onReady }) {
       <Headline target={headline} onReady={onReady} />
       <Dust calm={calm} />
       <Drops env={env} calm={calm} />
-      <Lens env={env} pointer={pointer} calm={calm} />
+      <Liquid env={env} pointer={pointer} calm={calm} />
     </>
   );
 }
 
-export default function LensScene({ photo, headline, pointer, active, calm: wantsCalm, onReady }) {
+export default function GlassScene({ photo, headline, pointer, active, calm: wantsCalm, onReady }) {
   const [still, setStill] = useState(false);
   const calm = wantsCalm || still;
   return (
