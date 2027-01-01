@@ -5,10 +5,10 @@ import { ApiError, call } from './http.js';
 
 // Servers whose published rules allow use by apps. overpass-api.de is left out on
 // purpose: it is reserved for the OpenStreetMap community.
-const OVERPASS = (process.env.OVERPASS_URLS || 'https://overpass.private.coffee/api/interpreter,https://ovp.dresel.systems/{region}/interpreter').split(',');
+const OVERPASS = (process.env.OVERPASS_URLS || 'https://ovp.dresel.systems/{region}/interpreter,https://overpass.private.coffee/api/interpreter').split(',');
 
-// The second server keeps each continent at its own address. Rough boxes are enough:
-// a wrong guess only means the fallback finds nothing.
+// The first server keeps each continent at its own address. Rough boxes are enough:
+// a wrong guess at a border only means fewer results.
 function regionOf(lat, lng) {
   if (lat < 0 && lng > 110) return 'api-oc';
   if (lng > 45 || (lng > 34 && lat < 42 && lat > 12)) return 'api-as';

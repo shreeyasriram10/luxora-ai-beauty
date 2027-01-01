@@ -78,7 +78,7 @@ export const SORTS = [
 export function arrange(places, { area, radius, sort, need, categories, medical, openNow, minRating }) {
   const rows = places
     .map((p) => ({ ...p, km: distanceKm(area, p) }))
-    .filter((p) => p.km <= radius * 1.02 && !(medical && onlySalon(p)) && (!openNow || p.open) && (!minRating || p.rating >= minRating))
+    .filter((p) => p.km <= radius && !(medical && onlySalon(p)) && (!openNow || p.open) && (!minRating || p.rating >= minRating))
     .map((p) => ({ ...p, ...explainMatch(p, need, categories) }));
   const by = {
     match: (a, b) => b.score - a.score,
