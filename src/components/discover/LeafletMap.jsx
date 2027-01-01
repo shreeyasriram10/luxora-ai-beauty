@@ -5,7 +5,7 @@ import 'leaflet/dist/leaflet.css';
 const pin = (n, on) => L.divIcon({ className: '', html: `<span class="map-pin${on ? ' is-on' : ''}"><b>${n}</b></span>`, iconSize: [38, 46], iconAnchor: [19, 44] });
 
 /** OpenStreetMap places on an OpenStreetMap map. */
-export default function LeafletMap({ places, area, radius, activeId, onSelect }) {
+export default function LeafletMap({ places, area, radius, activeId, onSelect, single }) {
   const host = useRef(null);
   const map = useRef(null);
   const marks = useRef({});
@@ -26,12 +26,13 @@ export default function LeafletMap({ places, area, radius, activeId, onSelect })
 
   useEffect(() => {
     const m = map.current;
+    if (single) { m.setView([area.lat, area.lng], 16, { animate: false }); return undefined; }
     const ring = L.circle([area.lat, area.lng], { radius: radius * 1000, color: '#7f5e28', weight: 1.5, dashArray: '3 7', fillColor: '#e2b978', fillOpacity: 0.09, interactive: false }).addTo(m);
     const here = L.marker([area.lat, area.lng], { icon: L.divIcon({ className: '', html: '<span class="map-here"></span>', iconSize: [22, 22] }), interactive: false, keyboard: false }).addTo(m);
     const shown = places.length ? L.latLngBounds([[area.lat, area.lng], ...places.slice(0, 20).map((p) => [p.lat, p.lng])]).pad(0.15) : ring.getBounds();
     m.fitBounds(shown, { maxZoom: 16, animate: false });
     return () => { ring.remove(); here.remove(); };
-  }, [area.lat, area.lng, radius, places]);
+  }, [area.lat, area.lng, radius, places, single]);
 
   useEffect(() => {
     const layer = L.layerGroup().addTo(map.current);

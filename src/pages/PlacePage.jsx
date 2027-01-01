@@ -89,7 +89,7 @@ export default function PlacePage() {
                 <div className="border-t border-gold/25 py-3.5"><dt className="font-semibold">Services and prices</dt><dd className="mt-1 text-espresso-soft">Not confirmed. {place.listedAs ? `The listing only says “${place.listedAs}”.` : 'The listing does not describe them.'} Call before you travel.</dd></div>
               </dl>
             </Focus>
-            {canMap(place.provider) && Number.isFinite(place.lat) ? <PlaceMap provider={place.provider} places={[place]} area={area && distanceKm(area, place) < 60 ? area : place} radius={0.3} activeId={place.id} onSelect={() => {}} className="h-72" /> : null}
+            {canMap(place.provider) && Number.isFinite(place.lat) ? <PlaceMap provider={place.provider} places={[place]} area={place} radius={0.3} single activeId={place.id} onSelect={() => {}} className="h-72" /> : null}
           </div>
         </div>
 

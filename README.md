@@ -40,7 +40,7 @@ flowchart LR
     A --> S[Exact distance, filters and ranking<br/>in the browser]
 ```
 
-- **No key needed to start.** OpenStreetMap gives real places with no ratings, and the page says so. Coverage depends on volunteers.
+- **No key needed to start.** OpenStreetMap gives real places with no ratings, and the page says so. Coverage depends on volunteers. It uses two free public servers whose rules allow apps, with no uptime promise, so connect Google before real traffic.
 - **Nothing is invented.** A missing phone number, rating or opening time is shown as not listed.
 - **Best match** combines the kind of care, the name, distance and a weighted rating: each place starts with 40 imaginary ratings of 4.0, so one 5-star review cannot win.
 - **Doctor or salon** is decided by fixed rules in `src/lib/care.js`, not by AI. A salon or shop is left out of medical searches.

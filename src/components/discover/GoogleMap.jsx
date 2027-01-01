@@ -18,7 +18,7 @@ function load() {
 const pin = (n) => { const el = document.createElement('span'); el.className = 'map-pin'; el.innerHTML = `<b>${n}</b>`; return el; };
 
 /** Google results may only be drawn on a Google map, so this pairs with that source. */
-export default function GoogleMap({ places, area, radius, activeId, onSelect }) {
+export default function GoogleMap({ places, area, radius, activeId, onSelect, single }) {
   const host = useRef(null);
   const [kit, setKit] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -43,10 +43,10 @@ export default function GoogleMap({ places, area, radius, activeId, onSelect }) 
   useEffect(() => {
     if (!kit) return undefined;
     const centre = { lat: area.lat, lng: area.lng };
-    const ring = new kit.Circle({ map: kit.map, center: centre, radius: radius * 1000, strokeColor: '#7f5e28', strokeWeight: 1, strokeOpacity: 0.7, fillColor: '#e2b978', fillOpacity: 0.08, clickable: false });
+    const ring = new kit.Circle({ map: single ? null : kit.map, center: centre, radius: radius * 1000, strokeColor: '#7f5e28', strokeWeight: 1, strokeOpacity: 0.7, fillColor: '#e2b978', fillOpacity: 0.08, clickable: false });
     const dot = document.createElement('span');
     dot.className = 'map-here';
-    const here = new kit.Marker({ map: kit.map, position: centre, content: dot });
+    const here = new kit.Marker({ map: single ? null : kit.map, position: centre, content: dot });
     const bounds = new google.maps.LatLngBounds(centre, centre);
     marks.current = {};
     const made = places.map((p, i) => {
@@ -57,9 +57,9 @@ export default function GoogleMap({ places, area, radius, activeId, onSelect }) 
       if (i < 20) bounds.extend({ lat: p.lat, lng: p.lng });
       return mark;
     });
-    kit.map.fitBounds(places.length ? bounds : ring.getBounds(), 48);
+    if (single) { kit.map.setCenter(centre); kit.map.setZoom(16); } else kit.map.fitBounds(places.length ? bounds : ring.getBounds(), 48);
     return () => { ring.setMap(null); here.map = null; made.forEach((m) => { m.map = null; }); };
-  }, [kit, places, area.lat, area.lng, radius]);
+  }, [kit, places, area.lat, area.lng, radius, single]);
 
   useEffect(() => {
     const on = marks.current[activeId];
